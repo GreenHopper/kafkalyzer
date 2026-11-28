@@ -54,11 +54,12 @@ committed on `spike/keyring-ci` and are carried by this change.
 
 - [x] 4.1 macOS job: replace `flutter config --no-enable-swift-package-manager` with the enabling flag and add the
       `ARCHS` assertion that fails the job with the resolved architectures named when they are not `arm64`
-- [ ] 4.2 Verify in the macOS job log: no "unsupported for Swift Package Manager" warning, and
+- [x] 4.2 Verify in the macOS job log: no "unsupported for Swift Package Manager" warning, and
       `lipo -archs` on the built app binary reports `arm64` only
       — half done: the job's own `lipo -archs` assertion is part of the green run, so arm64-only is proven by the job
-      status. The SPM half now has a "Check Swift Package Manager coverage" step that reports a CocoaPods fallback as an
-      annotation (step logs need admin rights); it still needs one run to report
+      status. The SPM half is proven by that step: in run 46187846061 it reported no CocoaPods fallback, which means
+      the build log carried no "not supported for Swift Package Manager" line at all (the job's annotations were only
+      the Node 20 deprecation warning and the macOS capacity notice)
 - [x] 4.3 Replace the two Cargokit cache steps with per-job caching of the directory found in task 1.4, keyed by
       `os + flutter version + toolchain channel + sha256 of rust/Cargo.lock`; first migration run has caching off, the
       next run enables it and is timed against the 15-minute Windows budget
