@@ -519,6 +519,13 @@ jobs:
       - name: Build Windows app
         shell: pwsh
         run: |
+          # The hook puts cargo's target dir under TEMP on Windows, and
+          # librdkafka's CMake scratch paths below it then reach 264 chars.
+          # MSBuild's FileTracker stops at MAX_PATH, so TEMP is made short.
+          $shortTemp = 'C:\t'
+          New-Item -ItemType Directory -Force $shortTemp | Out-Null
+          $env:TEMP = $shortTemp
+          $env:TMP = $shortTemp
           $appVersion = '${{ env.VERSION }}+${{ github.run_number }}'
           $buildArgs = @(
             '--release', '-v',

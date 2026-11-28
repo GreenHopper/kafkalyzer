@@ -181,6 +181,12 @@ still wired in (task 1.1, 1.2, 1.4):
 - Whether `kafkalyzer-mcp` should inherit the pinned toolchain file (it is inside the same `rust/` workspace, so the
   pin applies to `cargo build -p kafkalyzer-mcp` automatically — confirm no CI step overrides it with `+toolchain`).
 
+Resolved during the Windows CI runs: the vendored librdkafka `CMakeLists.txt` needs
+`CMAKE_POLICY_VERSION_MINIMUM=3.5` on the runners' CMake 4 (macOS and Windows; Linux configures with autoconf
+instead), and because the hook places cargo's target dir under `%TEMP%` on Windows, librdkafka's CMake scratch
+paths reach 264 characters and MSBuild's FileTracker aborts with `FTK1011`. The Windows job therefore builds with
+`TEMP=C:\t`, which leaves 30 characters of headroom below MAX_PATH.
+
 Resolved during the spike: the hook compiles the Rust side in **release** even for a debug Flutter app (the printed
 cargo line shows `cargo build --release`). That stays as is — it is the codegen default, matches velopack, and avoids
 a per-mode parameter; the cost is a slower first debug link, not a behaviour difference.
