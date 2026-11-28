@@ -181,6 +181,11 @@ still wired in (task 1.1, 1.2, 1.4):
 - Whether `kafkalyzer-mcp` should inherit the pinned toolchain file (it is inside the same `rust/` workspace, so the
   pin applies to `cargo build -p kafkalyzer-mcp` automatically — confirm no CI step overrides it with `+toolchain`).
 
+Measured job times after the migration (run 46161753886): Linux 6 min, macOS 13 min, Windows 31 min.
+Windows is the outlier because its cargo target dir sits in the temporary directory and is never cached; caching that
+directory is possible (its name is stable per runner and repo) but costs a multi-gigabyte cache entry, so it is left
+as an open decision rather than done by default.
+
 Resolved during the Windows CI runs: the vendored librdkafka `CMakeLists.txt` needs
 `CMAKE_POLICY_VERSION_MINIMUM=3.5` on the runners' CMake 4 (macOS and Windows; Linux configures with autoconf
 instead), and because the hook places cargo's target dir under `%TEMP%` on Windows, librdkafka's CMake scratch

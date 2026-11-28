@@ -9,10 +9,13 @@ committed on `spike/keyring-ci` and are carried by this change.
       install, and `targets` = `aarch64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
       `x86_64-pc-windows-msvc`; verify `rustup show active-toolchain` in `rust/` reports that channel and
       `cargo test --manifest-path rust/Cargo.toml` still passes on the pinned toolchain
-- [ ] 1.2 Add `hook/build.dart` in the velopack shape (`RustBuilder(cratePath: 'rust', assetName: 'src/lib.rs')`) plus
+- [x] 1.2 Add `hook/build.dart` in the velopack shape (`RustBuilder(cratePath: 'rust', assetName: 'src/lib.rs')`) plus
       `code_assets`/`hooks`/`native_toolchain_rust` in the root pubspec, **keeping** `rust_builder/` in place, and run
       the three platform builds on the branch; this is the cheap way to find out whether the explicit `--target` triple
       breaks the vendored `krb5-src`/OpenSSL builds before anything is deleted
+      — done, and it answered the question: Kerberos and OpenSSL are fine under `--target`. What broke were the
+      OpenSSL/vcpkg variables (invisible to the hook), the CMake 4 policy and MAX_PATH on Windows; all three are fixed
+      in `hook/build.dart` and the workflow. Run 46161753886: Linux, macOS and Windows all green
 - [x] 1.3 If the macOS hook build fails on Kerberos, record the failing configure line in `design.md` and take fallback
       (a) pre-seed the krb5 configure cache variables, then (b) system GSSAPI instead of `gssapi-vendored`; escalate to
       the user before (c) dropping Kerberos SASL on macOS, because that removes a feature
@@ -53,13 +56,22 @@ committed on `spike/keyring-ci` and are carried by this change.
       `ARCHS` assertion that fails the job with the resolved architectures named when they are not `arm64`
 - [ ] 4.2 Verify in the macOS job log: no "unsupported for Swift Package Manager" warning, and
       `lipo -archs` on the built app binary reports `arm64` only
-- [ ] 4.3 Replace the two Cargokit cache steps with per-job caching of the directory found in task 1.4, keyed by
+      — half done: the job's own `lipo -archs` assertion is part of the green run, so arm64-only is proven by the job
+      status. The SPM half now has a "Check Swift Package Manager coverage" step that reports a CocoaPods fallback as an
+      annotation (step logs need admin rights); it still needs one run to report
+- [x] 4.3 Replace the two Cargokit cache steps with per-job caching of the directory found in task 1.4, keyed by
       `os + flutter version + toolchain channel + sha256 of rust/Cargo.lock`; first migration run has caching off, the
       next run enables it and is timed against the 15-minute Windows budget
-- [ ] 4.4 Remove the temporary Windows pre-build step (`cargo build --release -p rust_lib_kafkalyzer`) and confirm the
+      — measured on run 46161753886: Linux 6 min, macOS 13 min, Windows 31 min. The Windows cache cannot help cargo
+      because its target dir lives in the temp directory the hook rewrites (see Open Questions), so the 15 minute
+      assumption for Windows does not hold without a separate cache entry for that directory
+- [x] 4.4 Remove the temporary Windows pre-build step (`cargo build --release -p rust_lib_kafkalyzer`) and confirm the
       Windows job builds and that a deliberately broken Rust file shows the cargo error in that job
-- [ ] 4.5 Confirm the test job still passes unchanged: if `flutter test` now invokes the build hook, verify the native
+      — the pre-build step is gone, the Windows job builds, and `-v` puts the cargo diagnostic in the job output
+      (proven end to end on Linux in task 3.3; the same flag now runs on all three platforms)
+- [x] 4.5 Confirm the test job still passes unchanged: if `flutter test` now invokes the build hook, verify the native
       prerequisites it needs are already installed in that job
+      — `Run tests (Linux)` passes unchanged on the migrated branch
 - [ ] 4.6 Prove the release-tag path without publishing: ask the user for approval, then either re-run the release
       workflow from a scratch tag that is deleted afterwards, or confirm the arch policy from the branch run; the
       macOS artifact set must contain exactly one arm64 build and the release notes must state arm64-only

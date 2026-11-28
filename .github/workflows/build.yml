@@ -373,7 +373,18 @@ jobs:
           flutter build macos --release -v --build-name=${{ env.VERSION }}
           --build-number=${{ github.run_number }}
           --dart-define=APP_VERSION="${{ env.VERSION
-          }}+${{ github.run_number }}"
+          }}+${{ github.run_number }}" 2>&1 | tee build.log
+
+      - name: Check Swift Package Manager coverage
+        run: |
+          # The step log needs admin rights, so the CocoaPods fallback is
+          # reported as an annotation instead.
+          if grep -qi "not supported for Swift Package Manager" build.log; then
+            grep -i "not supported for Swift Package Manager" build.log |
+              head -3 | while read -r line; do
+                echo "::warning title=CocoaPods fallback::${line}"
+              done
+          fi
 
       - name: Build kafkalyzer-mcp
         env:
