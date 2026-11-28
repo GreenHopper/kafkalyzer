@@ -170,8 +170,14 @@ still wired in (task 1.1, 1.2, 1.4):
 
 ## Open Questions
 
-- The hook target directories for macOS and Windows, to be recorded from the CI spike run and checked against the
-  Linux-shaped path above before the cache steps are relied on (task 1.4, 4.3).
+- ~~The hook target directories for macOS and Windows~~ — recorded. Linux builds cargo into
+  `.dart_tool/hooks_runner/shared/<package>/build/<hash>/target`, which is what the CI cache step covers.
+  `flutter_rust_bridge_hooks` rewrites `out_dir_shared` **only on Windows**, to
+  `%TEMP%\frb_native_assets_<hash>`, so that librdkafka's deep build paths stay under the Windows path limit;
+  the Windows CI log from run 46140234845 confirms that shape. macOS keeps the Linux-shaped path (same code path).
+  Consequence: on Windows the cached `.dart_tool/hooks_runner` holds no cargo artifacts, so that job compiles
+  Rust from scratch every run. Accepted while the job stays well inside its 15 minute budget; the cache step is
+  the first thing to drop if it stops paying.
 - Whether `kafkalyzer-mcp` should inherit the pinned toolchain file (it is inside the same `rust/` workspace, so the
   pin applies to `cargo build -p kafkalyzer-mcp` automatically — confirm no CI step overrides it with `+toolchain`).
 

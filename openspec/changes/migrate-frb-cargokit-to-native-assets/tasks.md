@@ -13,11 +13,15 @@ committed on `spike/keyring-ci` and are carried by this change.
       `code_assets`/`hooks`/`native_toolchain_rust` in the root pubspec, **keeping** `rust_builder/` in place, and run
       the three platform builds on the branch; this is the cheap way to find out whether the explicit `--target` triple
       breaks the vendored `krb5-src`/OpenSSL builds before anything is deleted
-- [ ] 1.3 If the macOS hook build fails on Kerberos, record the failing configure line in `design.md` and take fallback
+- [x] 1.3 If the macOS hook build fails on Kerberos, record the failing configure line in `design.md` and take fallback
       (a) pre-seed the krb5 configure cache variables, then (b) system GSSAPI instead of `gssapi-vendored`; escalate to
       the user before (c) dropping Kerberos SASL on macOS, because that removes a feature
-- [ ] 1.4 Record the real hook `--target-dir` location from a Linux and a macOS build (`find .dart_tool build -type d
+      — not triggered: the macOS hook build configures and links vendored krb5 under
+      `--target aarch64-apple-darwin` without complaint (CI run 46140234845, first green macOS build)
+- [x] 1.4 Record the real hook `--target-dir` location from a Linux and a macOS build (`find .dart_tool build -type d
       -name target`) in the Open Questions section of `design.md`; the CI cache paths in task 4.3 come from this
+      — Linux measured locally, Windows read from the CI log; it differs on Windows only (temp directory), so the
+      cache there buys nothing for cargo
 
 ## 2. Pins, integration, Cargokit removal
 
