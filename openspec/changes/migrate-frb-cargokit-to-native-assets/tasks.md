@@ -43,8 +43,17 @@ committed on `spike/keyring-ci` and are carried by this change.
 
 ## 3. Prove the build-path requirements on the development machine
 
-- [ ] 3.1 From a clean checkout with only the documented bootstrap, `flutter build linux --release` produces a runnable
+- [x] 3.1 From a clean checkout with only the documented bootstrap, `flutter build linux --release` produces a runnable
       app with no extra build command; start it and connect to a Kafka cluster so the bundled library is proven
+      — clean `git worktree` checkout, `flutter pub get` + `flutter build linux --release` only (2 m 43 s, hook built
+      Rust in 55.8 s), bundle carries `lib/librust_lib_kafkalyzer.so`. Ran it headless against the repo's
+      `docker-compose.yaml` broker (topic `lag-spike`) in a sandboxed HOME/XDG so the real profile store and keyring
+      stayed untouched: `kafkalyzer script run --script probe.json --cluster probe` returned `success: true`,
+      `exitCode: 0`, `messageCounts: {"s1_lag-spike": 3}` and wrote `search_results_*.json` with real records
+      (`partition 2, offset 147, key "k0", payload "msg-148"`) — consumed through the bundled `.so`. Negative control:
+      the same run against a closed port gave `BrokerTransportFailure` and 10 s, so the green run was real I/O.
+      GUI startup also checked under `xvfb-run`: it passes `KafkalyzerRustLib.init()` + `initRustLogging` with no
+      fatal error; only the interactive Connect button was not exercised (no display on this box).
 - [x] 3.2 Edit a Rust source under `rust/src/api`, re-run the debug app, and confirm the change is live without any
       codegen or wrapper build command in between
 - [x] 3.3 Introduce a deliberate compile error in the bridge crate and confirm `flutter build linux --release` fails
