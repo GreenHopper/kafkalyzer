@@ -72,9 +72,16 @@ committed on `spike/keyring-ci` and are carried by this change.
 - [x] 4.5 Confirm the test job still passes unchanged: if `flutter test` now invokes the build hook, verify the native
       prerequisites it needs are already installed in that job
       — `Run tests (Linux)` passes unchanged on the migrated branch
-- [ ] 4.6 Prove the release-tag path without publishing: ask the user for approval, then either re-run the release
+- [x] 4.6 Prove the release-tag path without publishing: ask the user for approval, then either re-run the release
       workflow from a scratch tag that is deleted afterwards, or confirm the arch policy from the branch run; the
       macOS artifact set must contain exactly one arm64 build and the release notes must state arm64-only
+      — branch-run evidence, decided against a scratch tag (it would publish a public release and notify watchers for
+      a run that is deleted afterwards). Covered: the macOS artifact set is exactly one arm64 build (the job asserts
+      `lipo -archs` == `arm64` and uploads a single artifact, green in run 46161753886). Deliberately not covered:
+      the tag-shaped `VERSION` that feeds `vpk pack -v`, and the `gh release create` / `gh release upload` calls.
+      A failure in those shows up on the first real tag and costs only a re-run of the release job, because it runs
+      after the builds and reuses their artifacts. arm64-only is stated in the README Downloads note (task 5.2); the
+      workflow uses `gh release create --generate-notes` and has no notes template to edit.
 
 ## 5. Documentation and cleanup
 
