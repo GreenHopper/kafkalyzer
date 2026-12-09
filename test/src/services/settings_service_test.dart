@@ -4,6 +4,7 @@ import 'package:archive/archive.dart';
 import 'package:kafkalyzer/src/dependency_injection.dart';
 import 'package:kafkalyzer/src/services/settings_service.dart';
 import 'package:kafkalyzer/src/services/cluster_service.dart';
+import 'package:kafkalyzer/src/services/configuration_export_selection.dart';
 import 'package:kafkalyzer/src/features/scripting/data/script_repository.dart';
 import 'package:kafkalyzer/src/features/scripting/domain/script.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
@@ -1594,6 +1595,347 @@ void main() {
             prefs.getInt(SettingsService.analysisHistoryPerTopicSetting.key),
             10,
           );
+        },
+      );
+    });
+
+    group('Selective export and partial import', () {
+      test(
+        'cluster-only selective export bundles only selected cluster and its certificates',
+        () async {
+          final prodKeystore = p.join(tempDir, 'prod.jks');
+          final devKeystore = p.join(tempDir, 'dev.jks');
+          File(prodKeystore).writeAsStringSync('prod-ks');
+          File(devKeystore).writeAsStringSync('dev-ks');
+
+          final secureStorage = getIt<SecureStorageService>();
+          await secureStorage.saveClusterSecrets('Prod', {
+            'saslPassword': 'prod-secret',
+          });
+          await secureStorage.saveClusterSecrets('Dev', {
+            'saslPassword': 'dev-secret',
+          });
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(
+            'cluster_profiles',
+            jsonEncode([
+              {
+                'name': 'Prod',
+                'bootstrapServers': 'prod:9092',
+                'sslKeystoreLocation': prodKeystore,
+              },
+              {
+                'name': 'Dev',
+                'bootstrapServers': 'dev:9092',
+                'sslKeystoreLocation': devKeystore,
+              },
+            ]),
+          );
+          await prefs.setString(
+            'saved_scripts_v1',
+            jsonEncode([
+              {'id': 's1', 'name': 'Trace Orders'},
+            ]),
+          );
+          await prefs.setString('appearance_theme_mode', 'dark');
+          await prefs.setBool('credentials_migrated_to_keyring_v1', true);
+          await prefs.setBool('tls_verification_transition_v1', true);
+
+          List<int>? capturedPlaintext;
+          when(
+            mockRustApi.crateApiProfileCryptoEncryptBundleWithPassphrase(
+              plaintext: anyNamed('plaintext'),
+              passphrase: 'strong-passphrase-123',
+            ),
+          ).thenAnswer((inv) async {
+            capturedPlaintext = inv.namedArguments[#plaintext] as List<int>;
+            return BundleCryptoResult(
+              data: Uint8List.fromList(capturedPlaintext!),
+            );
+          });
+
+          final exportPath = p.join(tempDir, 'prod_only.zip.age');
+          mockFilePicker.savePath = exportPath;
+
+          await settingsService.exportConfiguration(
+            dialogTitle: 'Export',
+            encryptionPassphrase: 'strong-passphrase-123',
+            selection: const ConfigurationExportSelection(
+              clusterNames: {'Prod'},
+            ),
+          );
+
+          final archive = ZipDecoder().decodeBytes(capturedPlaintext!);
+          final fileNames = archive.map((f) => f.name).toList();
+          expect(fileNames, contains('files/prod.jks'));
+          expect(fileNames, isNot(contains('files/dev.jks')));
+
+          final prefsFile = archive.firstWhere(
+            (f) => f.name == 'preferences.json',
+          );
+          final decoded =
+              jsonDecode(utf8.decode(prefsFile.content as List<int>))
+                  as Map<String, dynamic>;
+          expect(decoded.keys, ['cluster_profiles']);
+
+          final clusters =
+              jsonDecode(decoded['cluster_profiles'] as String) as List;
+          expect(clusters.length, 1);
+          expect(clusters.first['name'], 'Prod');
+          expect(clusters.first['saslPassword'], 'prod-secret');
+          expect(clusters.first['sslKeystoreLocation'], 'files/prod.jks');
+        },
+      );
+
+      test(
+        'script-only selective export includes only selected scripts and no clusters or personal settings',
+        () async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(
+            'cluster_profiles',
+            jsonEncode([
+              {'name': 'Prod', 'bootstrapServers': 'prod:9092'},
+            ]),
+          );
+          await prefs.setString(
+            'saved_scripts_v1',
+            jsonEncode([
+              {'id': 's1', 'name': 'Script 1'},
+              {'id': 's2', 'name': 'Script 2'},
+              {'id': 's3', 'name': 'Script 3'},
+            ]),
+          );
+          await prefs.setString('appearance_theme_mode', 'dark');
+
+          final exportPath = p.join(tempDir, 'scripts_only.zip');
+          mockFilePicker.savePath = exportPath;
+
+          await settingsService.exportConfiguration(
+            dialogTitle: 'Export',
+            selection: const ConfigurationExportSelection(
+              scriptIds: {'s1', 's3'},
+            ),
+          );
+
+          final archive = ZipDecoder().decodeBytes(
+            File(exportPath).readAsBytesSync(),
+          );
+          expect(archive.map((f) => f.name).toList(), ['preferences.json']);
+
+          final prefsFile = archive.firstWhere(
+            (f) => f.name == 'preferences.json',
+          );
+          final decoded =
+              jsonDecode(utf8.decode(prefsFile.content as List<int>))
+                  as Map<String, dynamic>;
+          expect(decoded.keys, ['saved_scripts_v1']);
+          final scripts =
+              jsonDecode(decoded['saved_scripts_v1'] as String) as List;
+          expect(scripts.map((s) => s['id']).toList(), ['s1', 's3']);
+        },
+      );
+
+      test(
+        'personal-settings-only selective export filters by category and excludes machine-local flags',
+        () async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('appearance_theme_mode', 'dark');
+          await prefs.setString('appearance_locale', 'de');
+          await prefs.setInt('default_result_limit', 500);
+          await prefs.setStringList('search_presets_prod_orders', ['{}']);
+          await prefs.setString('window_state_v1', '{"width":1200}');
+          await prefs.setBool('credentials_migrated_to_keyring_v1', true);
+          await prefs.setBool('tls_verification_transition_v1', true);
+          await prefs.setString(
+            'cluster_profiles',
+            jsonEncode([
+              {'name': 'Prod', 'bootstrapServers': 'prod:9092'},
+            ]),
+          );
+
+          final exportPath = p.join(tempDir, 'appearance_general.zip');
+          mockFilePicker.savePath = exportPath;
+
+          await settingsService.exportConfiguration(
+            dialogTitle: 'Export',
+            selection: const ConfigurationExportSelection(
+              personalSettings: {
+                PersonalSettingCategory.appearance,
+                PersonalSettingCategory.general,
+              },
+            ),
+          );
+
+          final archive = ZipDecoder().decodeBytes(
+            File(exportPath).readAsBytesSync(),
+          );
+          final prefsFile = archive.firstWhere(
+            (f) => f.name == 'preferences.json',
+          );
+          final decoded =
+              jsonDecode(utf8.decode(prefsFile.content as List<int>))
+                  as Map<String, dynamic>;
+          expect(decoded['appearance_theme_mode'], 'dark');
+          expect(decoded['appearance_locale'], 'de');
+          expect(decoded['default_result_limit'], 500);
+          expect(decoded.containsKey('search_presets_prod_orders'), isFalse);
+          expect(decoded.containsKey('window_state_v1'), isFalse);
+          expect(decoded.containsKey('cluster_profiles'), isFalse);
+          expect(
+            decoded.containsKey('credentials_migrated_to_keyring_v1'),
+            isFalse,
+          );
+          expect(
+            decoded.containsKey('tls_verification_transition_v1'),
+            isFalse,
+          );
+        },
+      );
+
+      test(
+        'importing partial script archive merges with existing local scripts and leaves output dir untouched',
+        () async {
+          final customDir = p.join(tempDir, 'my_custom_out');
+          Directory(customDir).createSync();
+
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('general_default_output_dir', customDir);
+          await prefs.setString(
+            'saved_scripts_v1',
+            jsonEncode([
+              {'id': 'a', 'name': 'Script A', 'outputDirectory': customDir},
+              {'id': 'b', 'name': 'Script B'},
+            ]),
+          );
+
+          final archive = Archive();
+          final prefsBytes = utf8.encode(
+            jsonEncode({
+              'saved_scripts_v1': jsonEncode([
+                {'id': 'a', 'name': 'Script A v2', 'outputDirectory': '/other'},
+                {'id': 'c', 'name': 'Script C', 'outputDirectory': '/other'},
+              ]),
+            }),
+          );
+          archive.addFile(
+            ArchiveFile('preferences.json', prefsBytes.length, prefsBytes),
+          );
+          final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+          mockFilePicker.pickResult = FilePickerResult([
+            PlatformFile(
+              name: 'scripts_partial.zip',
+              size: zipBytes.length,
+              bytes: zipBytes,
+            ),
+          ]);
+
+          final initialReload = settingsService.settingsReloadVersion.value;
+          await settingsService.importConfiguration(
+            dialogTitle: 'Import',
+            promptPassphrase: ({required previousAttemptFailed}) async => null,
+          );
+
+          expect(
+            settingsService.settingsReloadVersion.value,
+            initialReload + 1,
+          );
+          expect(prefs.getString('general_default_output_dir'), customDir);
+
+          final merged =
+              jsonDecode(prefs.getString('saved_scripts_v1')!) as List;
+          expect(merged.length, 3);
+          expect(merged[0]['id'], 'a');
+          expect(merged[0]['name'], 'Script A v2');
+          expect(merged[0]['outputDirectory'], isNull);
+          expect(merged[1]['id'], 'b');
+          expect(merged[2]['id'], 'c');
+          expect(merged[2]['outputDirectory'], isNull);
+        },
+      );
+
+      test(
+        'importing scripts refuses to overwrite unreadable local script store',
+        () async {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('saved_scripts_v1', '{corrupt json');
+
+          final archive = Archive();
+          final prefsBytes = utf8.encode(
+            jsonEncode({
+              'saved_scripts_v1': jsonEncode([
+                {'id': 'c', 'name': 'Script C'},
+              ]),
+              'appearance_theme_mode': 'dark',
+            }),
+          );
+          archive.addFile(
+            ArchiveFile('preferences.json', prefsBytes.length, prefsBytes),
+          );
+          final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+          mockFilePicker.pickResult = FilePickerResult([
+            PlatformFile(
+              name: 'scripts.zip',
+              size: zipBytes.length,
+              bytes: zipBytes,
+            ),
+          ]);
+
+          await expectLater(
+            () => settingsService.importConfiguration(
+              dialogTitle: 'Import',
+              promptPassphrase: ({required previousAttemptFailed}) async =>
+                  null,
+            ),
+            throwsA(
+              isA<StoredDataUnreadableException>().having(
+                (e) => e.store,
+                'store',
+                'saved_scripts_v1',
+              ),
+            ),
+          );
+
+          // Neither the corrupt store nor other prefs were modified.
+          expect(prefs.getString('saved_scripts_v1'), '{corrupt json');
+          expect(prefs.containsKey('appearance_theme_mode'), isFalse);
+        },
+      );
+
+      test(
+        'importing cluster-only archive preserves existing general_default_output_dir',
+        () async {
+          final customDir = p.join(tempDir, 'my_output');
+          Directory(customDir).createSync();
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('general_default_output_dir', customDir);
+
+          final archive = Archive();
+          final prefsBytes = utf8.encode(
+            jsonEncode({
+              'cluster_profiles': jsonEncode([
+                {'name': 'ImportedCluster', 'bootstrapServers': 'b:9092'},
+              ]),
+            }),
+          );
+          archive.addFile(
+            ArchiveFile('preferences.json', prefsBytes.length, prefsBytes),
+          );
+          final zipBytes = Uint8List.fromList(ZipEncoder().encode(archive));
+          mockFilePicker.pickResult = FilePickerResult([
+            PlatformFile(
+              name: 'cluster_only.zip',
+              size: zipBytes.length,
+              bytes: zipBytes,
+            ),
+          ]);
+
+          await settingsService.importConfiguration(
+            dialogTitle: 'Import',
+            promptPassphrase: ({required previousAttemptFailed}) async => null,
+          );
+
+          expect(prefs.getString('general_default_output_dir'), customDir);
         },
       );
     });

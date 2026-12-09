@@ -62,6 +62,9 @@ void main() {
       mockClusterListController.storeStatus,
     ).thenReturn(const StoreStatus.ok());
     when(mockActiveConnectionController.activeProfile).thenReturn(null);
+    when(
+      mockSettingsService.settingsReloadVersion,
+    ).thenReturn(ValueNotifier<int>(0));
 
     final getIt = GetIt.instance;
     await getIt.reset();

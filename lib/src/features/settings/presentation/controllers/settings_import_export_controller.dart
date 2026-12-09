@@ -5,6 +5,8 @@ import 'package:kafkalyzer/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kafkalyzer/src/dependency_injection.dart';
 import 'package:kafkalyzer/src/features/cluster/presentation/controllers/cluster_list_controller.dart';
+import 'package:kafkalyzer/src/features/scripting/presentation/controllers/script_controller.dart';
+import 'package:kafkalyzer/src/features/settings/presentation/widgets/export_configuration_dialog.dart';
 import 'package:kafkalyzer/src/features/settings/presentation/widgets/export_credentials_dialog.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/services/settings_service.dart';
@@ -19,13 +21,20 @@ import 'package:kafkalyzer/src/ui/widgets/export_notification_helper.dart';
 class SettingsImportExportController {
   final SettingsService _settingsService;
   final ClusterListController _clusterListController;
+  final ScriptController? _scriptController;
 
   SettingsImportExportController({
     SettingsService? settingsService,
     ClusterListController? clusterListController,
+    ScriptController? scriptController,
   }) : _settingsService = settingsService ?? getIt<SettingsService>(),
        _clusterListController =
-           clusterListController ?? getIt<ClusterListController>();
+           clusterListController ?? getIt<ClusterListController>(),
+       _scriptController =
+           scriptController ??
+           (getIt.isRegistered<ScriptController>()
+               ? getIt<ScriptController>()
+               : null);
 
   /// Shows [message] in a blocking dialog while [action] runs, then closes it.
   Future<T> runWithProgressDialog<T>(
@@ -68,16 +77,24 @@ class SettingsImportExportController {
     );
   }
 
-  /// Exports the global cluster configuration, encrypted when the user chose
-  /// a passphrase.
+  /// Shows the selective configuration export dialog and exports the chosen
+  /// groups/items, encrypted when the user opted to include cluster
+  /// credentials with a passphrase.
   Future<void> exportConfiguration(
     BuildContext context,
     AppLocalizations l10n,
   ) async {
-    final choice = await askForCredentials(
-      context,
-      l10n,
-      title: l10n.exportConfiguration,
+    final choice = await showDialog<ConfigurationExportChoice>(
+      context: context,
+      builder: (_) => ExportConfigurationDialog(
+        title: l10n.exportConfiguration,
+        l10n: l10n,
+        clusters: _clusterListController.clusters,
+        scripts: _scriptController?.scripts ?? const [],
+        clusterStoreUnreadable: _clusterListController.storeStatus.isUnreadable,
+        scriptStoreUnreadable:
+            _scriptController?.storeStatus.isUnreadable ?? false,
+      ),
     );
 
     if (choice == null || !context.mounted) return;
@@ -90,10 +107,12 @@ class SettingsImportExportController {
               () => _settingsService.exportConfiguration(
                 dialogTitle: l10n.exportConfiguration,
                 encryptionPassphrase: choice.passphrase,
+                selection: choice.selection,
               ),
             )
           : await _settingsService.exportConfiguration(
               dialogTitle: l10n.exportConfiguration,
+              selection: choice.selection,
             );
       if (outputFile != null && context.mounted) {
         showExportSuccessSnackBar(

@@ -1141,7 +1141,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get globalConfigDescription =>
-      'Backup or restore the entire application state including all cluster configurations and preferences.';
+      'Export or import full or selected cluster configurations, scripts, and personal settings.';
 
   @override
   String get clusterExportDescription =>
@@ -5364,4 +5364,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mcpSharingOpenAction => 'Share with MCP';
+
+  @override
+  String get exportSelectContentHint =>
+      'Select which groups and items to include in the export file.';
+
+  @override
+  String get exportGroupClusters => 'Cluster Configurations';
+
+  @override
+  String get exportGroupScripts => 'Scripts';
+
+  @override
+  String get exportGroupPersonalSettings => 'Personal Settings';
+
+  @override
+  String exportGroupSelectionCount(int selected, int total) {
+    return '$selected / $total';
+  }
+
+  @override
+  String get exportGroupEmptyClusters => 'No cluster configurations available.';
+
+  @override
+  String get exportGroupEmptyScripts => 'No saved scripts available.';
+
+  @override
+  String get exportGroupUnreadableClusters =>
+      'Cluster configurations could not be read and cannot be exported.';
+
+  @override
+  String get exportGroupUnreadableScripts =>
+      'Saved scripts could not be read and cannot be exported.';
+
+  @override
+  String exportScriptStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportPersonalCategoryAppearance => 'Appearance';
+
+  @override
+  String get exportPersonalCategoryAppearanceDesc =>
+      'Theme, language, and text size';
+
+  @override
+  String get exportPersonalCategoryGeneral => 'General Settings';
+
+  @override
+  String get exportPersonalCategoryGeneralDesc =>
+      'Output directory, limits, thresholds, and startup tab restore';
+
+  @override
+  String get exportPersonalCategoryTopicAndSearch =>
+      'Topic & Search Customizations';
+
+  @override
+  String get exportPersonalCategoryTopicAndSearchDesc =>
+      'Saved searches, table columns, diff ignore lists, topic filters, and local schemas';
+
+  @override
+  String get exportPersonalCategoryWindowAndLayout =>
+      'Window, Layout & Session State';
+
+  @override
+  String get exportPersonalCategoryWindowAndLayoutDesc =>
+      'Window size, sidebars, view preferences, open tabs, and recent topics';
+
+  @override
+  String get exportCredentialsRequiresClusterHint =>
+      'Select at least one cluster configuration to include passwords and tokens.';
+
+  @override
+  String get exportNothingSelectedHint => 'Select at least one item to export.';
+
+  @override
+  String exportExpandGroupTooltip(String group) {
+    return 'Show items in $group';
+  }
+
+  @override
+  String exportCollapseGroupTooltip(String group) {
+    return 'Hide items in $group';
+  }
 }

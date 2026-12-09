@@ -2107,7 +2107,7 @@ abstract class AppLocalizations {
   /// No description provided for @globalConfigDescription.
   ///
   /// In en, this message translates to:
-  /// **'Backup or restore the entire application state including all cluster configurations and preferences.'**
+  /// **'Export or import full or selected cluster configurations, scripts, and personal settings.'**
   String get globalConfigDescription;
 
   /// No description provided for @clusterExportDescription.
@@ -8841,6 +8841,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share with MCP'**
   String get mcpSharingOpenAction;
+
+  /// No description provided for @exportSelectContentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select which groups and items to include in the export file.'**
+  String get exportSelectContentHint;
+
+  /// No description provided for @exportGroupClusters.
+  ///
+  /// In en, this message translates to:
+  /// **'Cluster Configurations'**
+  String get exportGroupClusters;
+
+  /// No description provided for @exportGroupScripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Scripts'**
+  String get exportGroupScripts;
+
+  /// No description provided for @exportGroupPersonalSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Settings'**
+  String get exportGroupPersonalSettings;
+
+  /// No description provided for @exportGroupSelectionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{selected} / {total}'**
+  String exportGroupSelectionCount(int selected, int total);
+
+  /// No description provided for @exportGroupEmptyClusters.
+  ///
+  /// In en, this message translates to:
+  /// **'No cluster configurations available.'**
+  String get exportGroupEmptyClusters;
+
+  /// No description provided for @exportGroupEmptyScripts.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved scripts available.'**
+  String get exportGroupEmptyScripts;
+
+  /// No description provided for @exportGroupUnreadableClusters.
+  ///
+  /// In en, this message translates to:
+  /// **'Cluster configurations could not be read and cannot be exported.'**
+  String get exportGroupUnreadableClusters;
+
+  /// No description provided for @exportGroupUnreadableScripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved scripts could not be read and cannot be exported.'**
+  String get exportGroupUnreadableScripts;
+
+  /// No description provided for @exportScriptStepCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
+  String exportScriptStepCount(int count);
+
+  /// No description provided for @exportPersonalCategoryAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get exportPersonalCategoryAppearance;
+
+  /// No description provided for @exportPersonalCategoryAppearanceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme, language, and text size'**
+  String get exportPersonalCategoryAppearanceDesc;
+
+  /// No description provided for @exportPersonalCategoryGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General Settings'**
+  String get exportPersonalCategoryGeneral;
+
+  /// No description provided for @exportPersonalCategoryGeneralDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Output directory, limits, thresholds, and startup tab restore'**
+  String get exportPersonalCategoryGeneralDesc;
+
+  /// No description provided for @exportPersonalCategoryTopicAndSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic & Search Customizations'**
+  String get exportPersonalCategoryTopicAndSearch;
+
+  /// No description provided for @exportPersonalCategoryTopicAndSearchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved searches, table columns, diff ignore lists, topic filters, and local schemas'**
+  String get exportPersonalCategoryTopicAndSearchDesc;
+
+  /// No description provided for @exportPersonalCategoryWindowAndLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Window, Layout & Session State'**
+  String get exportPersonalCategoryWindowAndLayout;
+
+  /// No description provided for @exportPersonalCategoryWindowAndLayoutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Window size, sidebars, view preferences, open tabs, and recent topics'**
+  String get exportPersonalCategoryWindowAndLayoutDesc;
+
+  /// No description provided for @exportCredentialsRequiresClusterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one cluster configuration to include passwords and tokens.'**
+  String get exportCredentialsRequiresClusterHint;
+
+  /// No description provided for @exportNothingSelectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one item to export.'**
+  String get exportNothingSelectedHint;
+
+  /// No description provided for @exportExpandGroupTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show items in {group}'**
+  String exportExpandGroupTooltip(String group);
+
+  /// No description provided for @exportCollapseGroupTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide items in {group}'**
+  String exportCollapseGroupTooltip(String group);
 }
 
 class _AppLocalizationsDelegate

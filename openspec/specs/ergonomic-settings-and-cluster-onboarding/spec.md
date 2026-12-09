@@ -17,7 +17,7 @@ The `SettingsView` SHALL constrain its content to an ergonomic maximum desktop r
 
 #### Scenario: Distinguishing configuration backup from cluster export
 - **WHEN** viewing the configuration management sections in `SettingsView`
-- **THEN** the global configuration section SHALL explicitly indicate that it exports or imports the complete application settings state
+- **THEN** the global configuration section SHALL explicitly indicate that it supports exporting or importing full or selected cluster configurations, scripts, and personal settings
 - **AND** the cluster configuration section SHALL indicate that it exports or imports selected cluster profiles and certificates as a ZIP bundle
 
 #### Scenario: Section order

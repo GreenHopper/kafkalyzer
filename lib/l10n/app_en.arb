@@ -669,7 +669,7 @@
   "testConnection": "Test Connection",
   "testingConnection": "Testing Connection...",
   "schemaRegistryCredentialsOptional": "Schema Registry Credentials (Optional)",
-  "globalConfigDescription": "Backup or restore the entire application state including all cluster configurations and preferences.",
+  "globalConfigDescription": "Export or import full or selected cluster configurations, scripts, and personal settings.",
   "clusterExportDescription": "Export or import selected cluster profiles and their certificates as a portable ZIP archive.",
   "schemaRegistryConfiguredBadge": "Schema Registry",
   "maxConcurrentLagQueries": "Maximum Concurrent Lag Queries",
@@ -3506,5 +3506,48 @@
   },
   "mcpSharingRetry": "Retry sharing",
   "mcpSharingToggleFailed": "Could not update sharing for this cluster.",
-  "mcpSharingOpenAction": "Share with MCP"
+  "mcpSharingOpenAction": "Share with MCP",
+  "exportSelectContentHint": "Select which groups and items to include in the export file.",
+  "exportGroupClusters": "Cluster Configurations",
+  "exportGroupScripts": "Scripts",
+  "exportGroupPersonalSettings": "Personal Settings",
+  "exportGroupSelectionCount": "{selected} / {total}",
+  "@exportGroupSelectionCount": {
+    "placeholders": {
+      "selected": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "exportGroupEmptyClusters": "No cluster configurations available.",
+  "exportGroupEmptyScripts": "No saved scripts available.",
+  "exportGroupUnreadableClusters": "Cluster configurations could not be read and cannot be exported.",
+  "exportGroupUnreadableScripts": "Saved scripts could not be read and cannot be exported.",
+  "exportScriptStepCount": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@exportScriptStepCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "exportPersonalCategoryAppearance": "Appearance",
+  "exportPersonalCategoryAppearanceDesc": "Theme, language, and text size",
+  "exportPersonalCategoryGeneral": "General Settings",
+  "exportPersonalCategoryGeneralDesc": "Output directory, limits, thresholds, and startup tab restore",
+  "exportPersonalCategoryTopicAndSearch": "Topic & Search Customizations",
+  "exportPersonalCategoryTopicAndSearchDesc": "Saved searches, table columns, diff ignore lists, topic filters, and local schemas",
+  "exportPersonalCategoryWindowAndLayout": "Window, Layout & Session State",
+  "exportPersonalCategoryWindowAndLayoutDesc": "Window size, sidebars, view preferences, open tabs, and recent topics",
+  "exportCredentialsRequiresClusterHint": "Select at least one cluster configuration to include passwords and tokens.",
+  "exportNothingSelectedHint": "Select at least one item to export.",
+  "exportExpandGroupTooltip": "Show items in {group}",
+  "@exportExpandGroupTooltip": {
+    "placeholders": {
+      "group": { "type": "String" }
+    }
+  },
+  "exportCollapseGroupTooltip": "Hide items in {group}",
+  "@exportCollapseGroupTooltip": {
+    "placeholders": {
+      "group": { "type": "String" }
+    }
+  }
 }
