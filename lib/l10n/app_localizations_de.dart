@@ -1149,7 +1149,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get globalConfigDescription =>
-      'Gesamte App-Konfiguration inklusive aller Cluster-Profile und Einstellungen sichern oder wiederherstellen.';
+      'Vollständige oder ausgewählte Cluster-Konfigurationen, Skripte und persönliche Einstellungen exportieren oder importieren.';
 
   @override
   String get clusterExportDescription =>
@@ -5412,4 +5412,96 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mcpSharingOpenAction => 'Mit MCP teilen';
+
+  @override
+  String get exportSelectContentHint =>
+      'Wählen Sie aus, welche Gruppen und Einträge in die Exportdatei aufgenommen werden sollen.';
+
+  @override
+  String get exportGroupClusters => 'Cluster-Konfigurationen';
+
+  @override
+  String get exportGroupScripts => 'Skripte';
+
+  @override
+  String get exportGroupPersonalSettings => 'Persönliche Einstellungen';
+
+  @override
+  String exportGroupSelectionCount(int selected, int total) {
+    return '$selected / $total';
+  }
+
+  @override
+  String get exportGroupEmptyClusters =>
+      'Keine Cluster-Konfigurationen vorhanden.';
+
+  @override
+  String get exportGroupEmptyScripts =>
+      'Keine gespeicherten Skripte vorhanden.';
+
+  @override
+  String get exportGroupUnreadableClusters =>
+      'Cluster-Konfigurationen konnten nicht gelesen werden und können nicht exportiert werden.';
+
+  @override
+  String get exportGroupUnreadableScripts =>
+      'Gespeicherte Skripte konnten nicht gelesen werden und können nicht exportiert werden.';
+
+  @override
+  String exportScriptStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Schritte',
+      one: '1 Schritt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get exportPersonalCategoryAppearance => 'Erscheinungsbild';
+
+  @override
+  String get exportPersonalCategoryAppearanceDesc =>
+      'Design, Sprache und Textgröße';
+
+  @override
+  String get exportPersonalCategoryGeneral => 'Allgemeine Einstellungen';
+
+  @override
+  String get exportPersonalCategoryGeneralDesc =>
+      'Ausgabeverzeichnis, Limits, Schwellenwerte und Tab-Wiederherstellung';
+
+  @override
+  String get exportPersonalCategoryTopicAndSearch => 'Topic- & Suchanpassungen';
+
+  @override
+  String get exportPersonalCategoryTopicAndSearchDesc =>
+      'Gespeicherte Suchen, Tabellenspalten, Diff-Ignorierlisten, Topic-Filter und lokale Schemas';
+
+  @override
+  String get exportPersonalCategoryWindowAndLayout =>
+      'Fenster-, Layout- & Sitzungszustand';
+
+  @override
+  String get exportPersonalCategoryWindowAndLayoutDesc =>
+      'Fenstergröße, Seitenleisten, Ansichtseinstellungen, offene Tabs und zuletzt verwendete Topics';
+
+  @override
+  String get exportCredentialsRequiresClusterHint =>
+      'Wählen Sie mindestens eine Cluster-Konfiguration aus, um Passwörter und Token einzuschließen.';
+
+  @override
+  String get exportNothingSelectedHint =>
+      'Wählen Sie mindestens einen Eintrag zum Exportieren aus.';
+
+  @override
+  String exportExpandGroupTooltip(String group) {
+    return 'Einträge in $group anzeigen';
+  }
+
+  @override
+  String exportCollapseGroupTooltip(String group) {
+    return 'Einträge in $group ausblenden';
+  }
 }

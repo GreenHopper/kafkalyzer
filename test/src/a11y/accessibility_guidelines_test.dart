@@ -412,6 +412,9 @@ void main() {
         when(mockClusters.clusters).thenReturn([testProfile]);
         when(mockSettings.lagWarnThreshold()).thenAnswer((_) async => 100);
         when(mockActive.activeProfile).thenReturn(testProfile);
+        when(
+          mockSettings.settingsReloadVersion,
+        ).thenReturn(ValueNotifier<int>(0));
         when(mockActive.isConnecting).thenReturn(false);
         when(mockActive.error).thenReturn(null);
         when(mockTopics.hasCachedTopics(testProfile)).thenReturn(true);
@@ -467,6 +470,9 @@ void main() {
           mockClusters.sharedProfilesStatus,
         ).thenReturn(ValueNotifier(const SharedProfilesStatus.ok()));
         when(mockActive.activeProfile).thenReturn(testProfile);
+        when(
+          mockSettings.settingsReloadVersion,
+        ).thenReturn(ValueNotifier<int>(0));
 
         getIt.registerSingleton<ClusterListController>(mockClusters);
         getIt.registerSingleton<ActiveConnectionController>(mockActive);

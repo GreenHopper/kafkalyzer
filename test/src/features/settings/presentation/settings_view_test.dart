@@ -16,6 +16,7 @@ import 'package:kafkalyzer/src/services/cluster_service.dart';
 import 'package:kafkalyzer/src/services/appearance_settings.dart';
 import 'package:kafkalyzer/src/services/settings_service.dart';
 import 'package:kafkalyzer/src/services/session_restore_service.dart';
+import 'package:kafkalyzer/src/services/stored_list.dart';
 import 'package:kafkalyzer/src/features/topic/data/topic_analysis_history_service.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/utils/archive_safety.dart';
@@ -90,6 +91,14 @@ void main() {
     when(
       mockClusterListController.sharedProfilesStatus,
     ).thenReturn(ValueNotifier(const SharedProfilesStatus.ok()));
+    when(
+      mockClusterListController.storeStatus,
+    ).thenReturn(const StoreStatus.ok());
+    when(mockScriptController.scripts).thenReturn(const []);
+    when(mockScriptController.storeStatus).thenReturn(const StoreStatus.ok());
+    when(
+      mockSettingsService.settingsReloadVersion,
+    ).thenReturn(ValueNotifier<int>(0));
 
     final getIt = GetIt.instance;
     getIt.registerSingleton<ClusterListController>(mockClusterListController);
@@ -281,6 +290,7 @@ void main() {
         mockSettingsService.exportConfiguration(
           dialogTitle: anyNamed('dialogTitle'),
           encryptionPassphrase: anyNamed('encryptionPassphrase'),
+          selection: anyNamed('selection'),
         ),
       ).thenAnswer((_) async => null);
 
@@ -299,6 +309,7 @@ void main() {
         mockSettingsService.exportConfiguration(
           dialogTitle: anyNamed('dialogTitle'),
           encryptionPassphrase: null,
+          selection: anyNamed('selection'),
         ),
       ).called(1);
     });
@@ -493,12 +504,13 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
 
         when(mockClusterListController.isLoading).thenReturn(false);
-        when(mockClusterListController.clusters).thenReturn([]);
+        when(mockClusterListController.clusters).thenReturn([testProfile]);
         when(mockActiveConnectionController.activeProfile).thenReturn(null);
         when(
           mockSettingsService.exportConfiguration(
             dialogTitle: anyNamed('dialogTitle'),
             encryptionPassphrase: anyNamed('encryptionPassphrase'),
+            selection: anyNamed('selection'),
           ),
         ).thenAnswer((_) async => null);
 
@@ -510,7 +522,9 @@ void main() {
         await tester.pumpAndSettle();
 
         // Check include credentials.
-        await tester.tap(find.byType(CheckboxListTile));
+        await tester.tap(
+          find.byKey(const Key('export_include_credentials_checkbox')),
+        );
         await tester.pumpAndSettle();
 
         // 11 characters -> error and disabled button.
@@ -560,6 +574,7 @@ void main() {
           mockSettingsService.exportConfiguration(
             dialogTitle: anyNamed('dialogTitle'),
             encryptionPassphrase: 'valid-passphrase-123',
+            selection: anyNamed('selection'),
           ),
         ).called(1);
       },

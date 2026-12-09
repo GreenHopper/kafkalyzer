@@ -13,11 +13,13 @@ import 'package:kafkalyzer/src/features/cluster/presentation/controllers/cluster
     as _i5;
 import 'package:kafkalyzer/src/features/scripting/domain/script.dart' as _i4;
 import 'package:kafkalyzer/src/features/scripting/presentation/controllers/script_controller.dart'
-    as _i15;
+    as _i16;
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart' as _i12;
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart' as _i6;
 import 'package:kafkalyzer/src/services/cluster_service.dart' as _i7;
-import 'package:kafkalyzer/src/services/encrypted_bundle.dart' as _i14;
+import 'package:kafkalyzer/src/services/configuration_export_selection.dart'
+    as _i14;
+import 'package:kafkalyzer/src/services/encrypted_bundle.dart' as _i15;
 import 'package:kafkalyzer/src/services/settings_service.dart' as _i13;
 import 'package:kafkalyzer/src/services/stored_list.dart' as _i2;
 import 'package:listen/src/listen.dart' as _i10;
@@ -451,6 +453,17 @@ class MockSettingsService extends _i1.Mock implements _i13.SettingsService {
           as _i3.ValueNotifier<int>);
 
   @override
+  _i3.ValueNotifier<int> get settingsReloadVersion =>
+      (super.noSuchMethod(
+            Invocation.getter(#settingsReloadVersion),
+            returnValue: _FakeValueNotifier_1<int>(
+              this,
+              Invocation.getter(#settingsReloadVersion),
+            ),
+          )
+          as _i3.ValueNotifier<int>);
+
+  @override
   _i3.ValueNotifier<int> get messageBufferLimit =>
       (super.noSuchMethod(
             Invocation.getter(#messageBufferLimit),
@@ -551,11 +564,13 @@ class MockSettingsService extends _i1.Mock implements _i13.SettingsService {
   _i8.Future<String?> exportConfiguration({
     required String? dialogTitle,
     String? encryptionPassphrase,
+    _i14.ConfigurationExportSelection? selection,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#exportConfiguration, [], {
               #dialogTitle: dialogTitle,
               #encryptionPassphrase: encryptionPassphrase,
+              #selection: selection,
             }),
             returnValue: _i8.Future<String?>.value(),
           )
@@ -564,7 +579,7 @@ class MockSettingsService extends _i1.Mock implements _i13.SettingsService {
   @override
   _i8.Future<_i13.ImportConfigurationResult?> importConfiguration({
     required String? dialogTitle,
-    required _i14.PassphrasePrompt? promptPassphrase,
+    required _i15.PassphrasePrompt? promptPassphrase,
     _i8.Future<_i7.ImportConflictChoice?> Function(_i6.ClusterProfile, String)?
     onClusterConflict,
   }) =>
@@ -582,7 +597,7 @@ class MockSettingsService extends _i1.Mock implements _i13.SettingsService {
 /// A class which mocks [ScriptController].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockScriptController extends _i1.Mock implements _i15.ScriptController {
+class MockScriptController extends _i1.Mock implements _i16.ScriptController {
   MockScriptController() {
     _i1.throwOnMissingStub(this);
   }

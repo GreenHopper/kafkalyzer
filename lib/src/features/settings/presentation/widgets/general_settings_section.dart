@@ -53,7 +53,22 @@ class GeneralSettingsSectionState extends State<GeneralSettingsSection> {
   @override
   void initState() {
     super.initState();
+    _settingsService.settingsReloadVersion.addListener(_onSettingsReloaded);
     _loadPrefs();
+  }
+
+  void _onSettingsReloaded() {
+    _reloadPrefsAfterImport();
+  }
+
+  Future<void> _reloadPrefsAfterImport() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _prefs = prefs;
+      _dirController.text = prefs.getString('general_default_output_dir') ?? '';
+      _resetGeneration++;
+    });
   }
 
   Future<void> _loadPrefs() async {
@@ -102,6 +117,7 @@ class GeneralSettingsSectionState extends State<GeneralSettingsSection> {
 
   @override
   void dispose() {
+    _settingsService.settingsReloadVersion.removeListener(_onSettingsReloaded);
     _dirController.dispose();
     super.dispose();
   }

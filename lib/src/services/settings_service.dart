@@ -7,6 +7,7 @@ import 'package:kafkalyzer/src/rust/api/json_path.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/services/appearance_settings.dart';
 import 'package:kafkalyzer/src/services/cluster_service.dart';
+import 'package:kafkalyzer/src/services/configuration_export_selection.dart';
 import 'package:kafkalyzer/src/services/encrypted_bundle.dart';
 import 'package:kafkalyzer/src/services/secure_storage_service.dart';
 import 'package:kafkalyzer/src/services/stored_list.dart';
@@ -113,6 +114,10 @@ class SettingsService {
   final ValueNotifier<int> defaultResultLimit = ValueNotifier<int>(
     defaultResultLimitSetting.defaultValue,
   );
+
+  /// Incremented after a configuration import succeeds so visible settings
+  /// sections reload their displayed preferences immediately.
+  final ValueNotifier<int> settingsReloadVersion = ValueNotifier<int>(0);
 
   Future<int> loadDefaultResultLimit() async {
     final prefs = await SharedPreferences.getInstance();
@@ -261,6 +266,7 @@ class SettingsService {
   Future<String?> exportConfiguration({
     required String dialogTitle,
     String? encryptionPassphrase,
+    ConfigurationExportSelection? selection,
   }) async {
     final isEncrypted = encryptionPassphrase != null;
     debugPrint(
@@ -274,33 +280,47 @@ class SettingsService {
       final allPrefs = <String, dynamic>{};
       final keys = prefs.getKeys();
 
-      // Collect all preferences
+      // Collect preferences according to selection (or all keys when null).
       for (final key in keys) {
-        allPrefs[key] = prefs.get(key);
+        if (selection == null) {
+          allPrefs[key] = prefs.get(key);
+          continue;
+        }
+        final category = classifyPersonalSettingKey(key);
+        if (category != null && selection.personalSettings.contains(category)) {
+          allPrefs[key] = prefs.get(key);
+        }
       }
 
       final archive = Archive();
 
       // 1. Handle Clusters (extract files and make paths relative)
-      // Correcting storage key to match ClusterService
-      if (allPrefs.containsKey('cluster_profiles')) {
+      final includeClusters = selection == null || selection.hasClusters;
+      final clustersRaw = prefs.get('cluster_profiles');
+      if (includeClusters && clustersRaw is String) {
         debugPrint('DEBUG: Found cluster_profiles key');
-        final clustersJsonString = allPrefs['cluster_profiles'] as String;
-        final List<dynamic> clustersList = jsonDecode(clustersJsonString);
+        final List<dynamic> clustersList = jsonDecode(clustersRaw);
         debugPrint('DEBUG: Parsed ${clustersList.length} clusters');
 
         final List<dynamic> exportedClustersList = [];
 
         for (final clusterJson in clustersList) {
-          final Map<String, dynamic> exportedCluster = Map.from(clusterJson);
-          debugPrint('DEBUG: Processing cluster: ${exportedCluster['name']}');
+          final Map<String, dynamic> exportedCluster = Map.from(
+            clusterJson as Map,
+          );
+          final clusterName = exportedCluster['name'] as String?;
+          if (selection != null &&
+              (clusterName == null ||
+                  !selection.clusterNames.contains(clusterName))) {
+            continue;
+          }
+          debugPrint('DEBUG: Processing cluster: $clusterName');
 
           if (!isEncrypted) {
             for (final field in SecureStorageService.secretFields) {
               exportedCluster.remove(field);
             }
           } else {
-            final clusterName = exportedCluster['name'] as String?;
             if (clusterName != null &&
                 getIt.isRegistered<SecureStorageService>()) {
               final secrets = await getIt<SecureStorageService>()
@@ -347,12 +367,33 @@ class SettingsService {
 
           exportedClustersList.add(exportedCluster);
         }
-        allPrefs['cluster_profiles'] = jsonEncode(exportedClustersList);
+        if (selection == null || exportedClustersList.isNotEmpty) {
+          allPrefs['cluster_profiles'] = jsonEncode(exportedClustersList);
+        }
       } else {
-        debugPrint('DEBUG: cluster_profiles key NOT found');
+        debugPrint('DEBUG: cluster_profiles key NOT included');
       }
 
-      // 2. Add Preferences JSON
+      // 2. Handle Scripts (filter by selected script IDs when selective)
+      if (selection != null && selection.hasScripts) {
+        final scriptsRaw = prefs.get('saved_scripts_v1');
+        if (scriptsRaw is String) {
+          final dynamic decodedScripts = jsonDecode(scriptsRaw);
+          if (decodedScripts is List) {
+            final filteredScripts = decodedScripts
+                .where(
+                  (entry) =>
+                      entry is Map && selection.scriptIds.contains(entry['id']),
+                )
+                .toList();
+            if (filteredScripts.isNotEmpty) {
+              allPrefs['saved_scripts_v1'] = jsonEncode(filteredScripts);
+            }
+          }
+        }
+      }
+
+      // 3. Add Preferences JSON
       final prefsJson = jsonEncode(allPrefs);
       final prefsBytes = utf8.encode(prefsJson);
       archive.addFile(
@@ -530,6 +571,27 @@ class SettingsService {
             parsedPrefs.remove('cluster_profiles');
           }
         }
+
+        if (parsedPrefs.containsKey('saved_scripts_v1')) {
+          final importedScriptsRaw = parsedPrefs['saved_scripts_v1'];
+          if (importedScriptsRaw is String) {
+            final prefs = await SharedPreferences.getInstance();
+            final mergedScripts = await mergeImportedScriptsJson(
+              existingJson: prefs.getString('saved_scripts_v1'),
+              importedJson: importedScriptsRaw,
+            );
+            if (mergedScripts != null) {
+              parsedPrefs['saved_scripts_v1'] = mergedScripts;
+            } else {
+              debugPrint(
+                '❌ Import Error: saved_scripts_v1 is not a valid JSON List. Skipping import for this key.',
+              );
+              parsedPrefs.remove('saved_scripts_v1');
+            }
+          } else {
+            parsedPrefs.remove('saved_scripts_v1');
+          }
+        }
       }
 
       debugPrint('📂 Import Target Directory: ${sharedPrefsDir.path}');
@@ -604,6 +666,7 @@ class SettingsService {
         if (getIt.isRegistered<AppearanceSettings>()) {
           await getIt<AppearanceSettings>().load();
         }
+        settingsReloadVersion.value++;
       }
 
       return ImportConfigurationResult(summary: mergeResult?.summary);
@@ -637,8 +700,14 @@ class SettingsService {
   }
 
   Future<void> _fixImportedPaths(Map<String, dynamic> allPrefs) async {
-    // 1. Fix General Default Output Directory
-    String? defaultDir = allPrefs['general_default_output_dir'] as String?;
+    // Only validate/rewrite the default output directory when the imported
+    // archive actually contains that setting, so cluster-only or script-only
+    // imports leave the local machine's output directory untouched.
+    if (!allPrefs.containsKey('general_default_output_dir')) {
+      return;
+    }
+
+    final defaultDir = allPrefs['general_default_output_dir'] as String?;
 
     // Always validate the path. If it doesn't exist or is null, reset it.
     if (defaultDir == null || !await Directory(defaultDir).exists()) {
@@ -654,7 +723,6 @@ class SettingsService {
       if (newDefaultDir != null) {
         debugPrint('✅ Setting new default output dir: $newDefaultDir');
         allPrefs['general_default_output_dir'] = newDefaultDir;
-        defaultDir = newDefaultDir;
 
         // Ensure it exists
         try {
@@ -662,41 +730,6 @@ class SettingsService {
         } catch (e) {
           debugPrint('❌ Failed to create default dir: $e');
         }
-      }
-    }
-
-    // 2. Fix Script Output Directories
-    if (allPrefs.containsKey('saved_scripts_v1')) {
-      try {
-        final scriptsJson = allPrefs['saved_scripts_v1'] as String;
-        final dynamic decodedScripts = jsonDecode(scriptsJson);
-
-        if (decodedScripts is List) {
-          final List<dynamic> scriptsList = decodedScripts;
-          final List<dynamic> updatedScriptsList = [];
-          bool scriptsUpdated = false;
-
-          for (final scriptJson in scriptsList) {
-            final Map<String, dynamic> scriptCode = Map.from(scriptJson);
-            if (scriptCode.containsKey('outputDirectory')) {
-              scriptCode['outputDirectory'] = null;
-              scriptsUpdated = true;
-            }
-            updatedScriptsList.add(scriptCode);
-          }
-
-          if (scriptsUpdated) {
-            allPrefs['saved_scripts_v1'] = jsonEncode(updatedScriptsList);
-          }
-        } else {
-          debugPrint(
-            '❌ Import Error: saved_scripts_v1 is not a List (got ${decodedScripts.runtimeType}). Skipping import for this key.',
-          );
-          allPrefs.remove('saved_scripts_v1');
-        }
-      } catch (e) {
-        debugPrint('❌ Error fixing script paths: $e');
-        allPrefs.remove('saved_scripts_v1');
       }
     }
   }

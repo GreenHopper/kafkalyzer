@@ -137,6 +137,9 @@ class FakeScriptRunner extends ChangeNotifier implements ScriptRunner {
 
 class FakeSettingsService implements SettingsService {
   @override
+  final ValueNotifier<int> settingsReloadVersion = ValueNotifier<int>(0);
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
