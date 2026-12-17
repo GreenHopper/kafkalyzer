@@ -72,6 +72,8 @@ class _SharedLogOutput extends LogOutput {
   final void Function(String line)? _stderrSink;
   final bool _headless;
   final bool _debugGuiConsole;
+  // Set once stdout/stderr is gone (e.g. closed terminal → EPIPE); console logging is best-effort.
+  bool _consoleDead = false;
 
   _SharedLogOutput({
     required List<LogOutput> targets,
@@ -95,18 +97,25 @@ class _SharedLogOutput extends LogOutput {
         target.output(event);
       } catch (_) {}
     }
-    if (_headless) {
-      if (event.level.value >= Level.warning.value) {
-        final sink = _stderrSink ?? stderr.writeln;
+    if (_consoleDead) return;
+    try {
+      if (_headless) {
+        if (event.level.value >= Level.warning.value) {
+          final sink = _stderrSink ?? stderr.writeln;
+          for (final line in event.lines) {
+            sink(line);
+          }
+        }
+      } else if (_debugGuiConsole) {
+        final sink = _stdoutSink ?? stdout.writeln;
         for (final line in event.lines) {
           sink(line);
         }
       }
-    } else if (_debugGuiConsole) {
-      final sink = _stdoutSink ?? stdout.writeln;
-      for (final line in event.lines) {
-        sink(line);
-      }
+    } on FileSystemException {
+      _consoleDead = true;
+    } on StdoutException {
+      _consoleDead = true;
     }
   }
 
