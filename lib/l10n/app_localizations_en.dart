@@ -538,6 +538,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newRun => 'New Run';
 
   @override
+  String get showRunResults => 'Show Results';
+
+  @override
   String get history => 'History';
 
   @override
@@ -3519,6 +3522,17 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$formatted remaining',
       one: '$formatted remaining',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String matchesSoFar(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted matches',
+      one: '$formatted match',
     );
     return '$_temp0';
   }

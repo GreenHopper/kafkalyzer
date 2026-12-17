@@ -85,6 +85,9 @@ class TopicProgressTile extends StatelessWidget {
                       _formatNumber(progress!.remaining),
                     ) ??
                     "${_formatNumber(progress!.remaining)} remaining";
+                final matchesText = matchCount != null
+                    ? " · ${l10n?.matchesSoFar(matchCount!, _formatNumber(matchCount!)) ?? "${_formatNumber(matchCount!)} matches"}"
+                    : "";
 
                 children.add(
                   Column(
@@ -97,7 +100,7 @@ class TopicProgressTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        "$remainingText$estText",
+                        "$remainingText$estText$matchesText",
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],

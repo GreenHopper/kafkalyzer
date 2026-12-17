@@ -186,4 +186,23 @@ void main() {
     expect(find.text('ABGESCHLOSSEN'), findsOneWidget);
     expect(find.text('1 Treffer in 1 Topic gefunden'), findsOneWidget);
   });
+
+  testWidgets('shows live match sum for a running step and updates it', (
+    WidgetTester tester,
+  ) async {
+    final runner = FakeScriptRunner();
+    runner.stepStatuses['step-a'] = StepStatus.running;
+    runner.topicStatuses['step-a_topic-logs'] = StepStatus.running;
+    runner.topicStatuses['step-a_topic-errors'] = StepStatus.running;
+    runner.matchCounts['step-a_topic-logs'] = 3;
+
+    await tester.pumpWidget(createWidgetUnderTest(testScript, runner));
+    await tester.pump();
+    expect(find.text('3 matches found in 1 topic'), findsOneWidget);
+
+    runner.matchCounts['step-a_topic-errors'] = 4;
+    (runner.multiSearchController as ChangeNotifier).notifyListeners();
+    await tester.pump();
+    expect(find.text('7 matches found in 2 topics'), findsOneWidget);
+  });
 }

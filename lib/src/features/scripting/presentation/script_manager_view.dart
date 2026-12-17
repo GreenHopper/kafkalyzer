@@ -539,6 +539,16 @@ class _ScriptManagerViewState extends State<ScriptManagerView>
     );
   }
 
+  void _openRunInHistory(ScriptRun run) {
+    setState(() {
+      _rerunParams = null;
+      // A fresh instance: the history view reselects only when initialRun changes identity,
+      // so a repeated "Show Results" for the same run must still reopen it.
+      _autoOpenRun = run.copyWith();
+    });
+    _tabController.animateTo(1);
+  }
+
   Widget _buildScriptsTabBarView() {
     // IndexedStack avoids TabBarView's horizontal PageView. Keyboard-driven
     // Scrollable.ensureVisible on message lists was nudging that PageView and
@@ -556,13 +566,10 @@ class _ScriptManagerViewState extends State<ScriptManagerView>
               initialValues: _rerunParams,
               onRunFinished: (ScriptRun run) {
                 if (run.status == ScriptRunStatus.completed) {
-                  setState(() {
-                    _rerunParams = null;
-                    _autoOpenRun = run;
-                  });
-                  _tabController.animateTo(1);
+                  _openRunInHistory(run);
                 }
               },
+              onShowResults: _openRunInHistory,
             ),
             ScriptHistoryView(
               script: _selectedScript!,

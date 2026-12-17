@@ -540,6 +540,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get newRun => 'Neuer Durchlauf';
 
   @override
+  String get showRunResults => 'Ergebnisse anzeigen';
+
+  @override
   String get history => 'Verlauf';
 
   @override
@@ -3548,6 +3551,17 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other: '$formatted verbleibend',
       one: '$formatted verbleibend',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String matchesSoFar(int count, String formatted) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$formatted Treffer',
+      one: '$formatted Treffer',
     );
     return '$_temp0';
   }

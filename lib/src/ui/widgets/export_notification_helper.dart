@@ -21,6 +21,8 @@ void showExportSuccessSnackBar(
   messenger.showSnackBar(
     SnackBar(
       duration: duration,
+      // An action makes SnackBars persist by default; export notices must time out and free the corner buttons.
+      persist: false,
       content: Text(message),
       action: SnackBarAction(
         label: l10n?.openFile ?? 'Open',
