@@ -328,6 +328,11 @@ class MockActiveConnectionController extends _i1.Mock
           as _i11.OpenTopicRecord?);
 
   @override
+  _i11.OpenTopicRecord? duplicateTopicTab(String? sourceTabId) =>
+      (super.noSuchMethod(Invocation.method(#duplicateTopicTab, [sourceTabId]))
+          as _i11.OpenTopicRecord?);
+
+  @override
   _i8.Future<_i11.OpenTopicRecord?> openTopicByName(
     _i6.ClusterProfile? profile,
     String? name, {

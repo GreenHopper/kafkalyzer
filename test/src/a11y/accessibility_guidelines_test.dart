@@ -21,6 +21,7 @@ import 'package:kafkalyzer/src/features/topic/domain/topic_list_query.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart' as api;
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
@@ -296,6 +297,9 @@ void main() {
         when(registry.facts(any, any, any)).thenReturn(
           TopicFactsController(profile: testProfile, topicName: testTopic.name),
         );
+        final searchCtrl = TopicTabSearchController();
+        addTearDown(searchCtrl.dispose);
+        when(registry.search(any, any)).thenReturn(searchCtrl);
         when(mockTopics.hasCachedTopics(testProfile)).thenReturn(true);
         when(mockTopics.getTopics(testProfile)).thenReturn([testTopic]);
         when(mockTopics.fetchedAt(testProfile)).thenReturn(null);

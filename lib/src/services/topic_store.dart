@@ -29,6 +29,10 @@ abstract class TopicStore {
 
   void releaseTopicViews(Iterable<String> tabIds);
 
+  /// Copies the fetch search and filter configuration of [sourceTabId] into
+  /// [targetTabId] when duplicating an open tab.
+  void copyTopicSearchState(String sourceTabId, String targetTabId);
+
   /// Releases the view state a caller only knows by name, e.g. a topic closed
   /// from the sidebar.
   void releaseTopicViewByName(String topicName, String clusterName);

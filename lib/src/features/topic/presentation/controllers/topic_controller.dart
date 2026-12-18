@@ -303,6 +303,10 @@ class TopicController extends ChangeNotifier implements TopicStore {
       viewControllers.release(tabIds);
 
   @override
+  void copyTopicSearchState(String sourceTabId, String targetTabId) =>
+      viewControllers.copySearchState(sourceTabId, targetTabId);
+
+  @override
   Listenable get topicListenable => this;
 
   @override

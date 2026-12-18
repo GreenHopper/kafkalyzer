@@ -12,6 +12,7 @@ import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_s
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_view_controllers.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/widgets/analysis/topic_analysis_view.dart';
 import 'package:kafkalyzer/src/features/topic/topic_detail_view.dart';
@@ -121,6 +122,7 @@ class _FakeViewControllers implements TopicViewControllerRegistry {
   final _RecordingStreamController streamController =
       _RecordingStreamController();
   final TopicAnalysisController analysisController = TopicAnalysisController();
+  final Map<String, TopicTabSearchController> searchControllers = {};
 
   @override
   MessageStreamController stream(String tabId, [String? clusterName]) =>
@@ -137,6 +139,10 @@ class _FakeViewControllers implements TopicViewControllerRegistry {
     String topicName, [
     String? clusterName,
   ]) => TopicFactsController(profile: profile, topicName: topicName);
+
+  @override
+  TopicTabSearchController search(String tabId, [String? clusterName]) =>
+      searchControllers.putIfAbsent(tabId, TopicTabSearchController.new);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

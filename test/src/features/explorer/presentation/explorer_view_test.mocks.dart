@@ -4,15 +4,15 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
-import 'dart:async' as _i15;
+import 'dart:async' as _i16;
 
 import 'package:flutter/foundation.dart' as _i3;
 import 'package:kafkalyzer/src/features/cluster/presentation/controllers/active_connection_controller.dart'
-    as _i18;
-import 'package:kafkalyzer/src/features/cluster/presentation/controllers/cluster_list_controller.dart'
-    as _i12;
-import 'package:kafkalyzer/src/features/schema/presentation/controllers/schema_controller.dart'
     as _i19;
+import 'package:kafkalyzer/src/features/cluster/presentation/controllers/cluster_list_controller.dart'
+    as _i13;
+import 'package:kafkalyzer/src/features/schema/presentation/controllers/schema_controller.dart'
+    as _i20;
 import 'package:kafkalyzer/src/features/topic/domain/topic_list_query.dart'
     as _i5;
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart'
@@ -23,16 +23,18 @@ import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_con
     as _i7;
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart'
     as _i10;
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart'
+    as _i11;
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_view_controllers.dart'
     as _i4;
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart' as _i6;
-import 'package:kafkalyzer/src/rust/api/kafka_types.dart' as _i13;
-import 'package:kafkalyzer/src/rust/api/schema_registry.dart' as _i11;
-import 'package:kafkalyzer/src/services/cluster_service.dart' as _i14;
+import 'package:kafkalyzer/src/rust/api/kafka_types.dart' as _i14;
+import 'package:kafkalyzer/src/rust/api/schema_registry.dart' as _i12;
+import 'package:kafkalyzer/src/services/cluster_service.dart' as _i15;
 import 'package:kafkalyzer/src/services/stored_list.dart' as _i2;
-import 'package:listen/src/listen.dart' as _i17;
+import 'package:listen/src/listen.dart' as _i18;
 import 'package:mockito/mockito.dart' as _i1;
-import 'package:mockito/src/dummies.dart' as _i16;
+import 'package:mockito/src/dummies.dart' as _i17;
 
 // ignore_for_file: type=lint
 // ignore_for_file: avoid_redundant_argument_values
@@ -112,15 +114,21 @@ class _FakeTopicFactsController_10 extends _i1.SmartFake
     : super(parent, parentInvocation);
 }
 
-class _FakeSubjectSchemaViewDto_11 extends _i1.SmartFake
-    implements _i11.SubjectSchemaViewDto {
-  _FakeSubjectSchemaViewDto_11(Object parent, Invocation parentInvocation)
+class _FakeTopicTabSearchController_11 extends _i1.SmartFake
+    implements _i11.TopicTabSearchController {
+  _FakeTopicTabSearchController_11(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
-class _FakeSchemaCompatibilityResult_12 extends _i1.SmartFake
-    implements _i11.SchemaCompatibilityResult {
-  _FakeSchemaCompatibilityResult_12(Object parent, Invocation parentInvocation)
+class _FakeSubjectSchemaViewDto_12 extends _i1.SmartFake
+    implements _i12.SubjectSchemaViewDto {
+  _FakeSubjectSchemaViewDto_12(Object parent, Invocation parentInvocation)
+    : super(parent, parentInvocation);
+}
+
+class _FakeSchemaCompatibilityResult_13 extends _i1.SmartFake
+    implements _i12.SchemaCompatibilityResult {
+  _FakeSchemaCompatibilityResult_13(Object parent, Invocation parentInvocation)
     : super(parent, parentInvocation);
 }
 
@@ -128,18 +136,18 @@ class _FakeSchemaCompatibilityResult_12 extends _i1.SmartFake
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockClusterListController extends _i1.Mock
-    implements _i12.ClusterListController {
+    implements _i13.ClusterListController {
   MockClusterListController() {
     _i1.throwOnMissingStub(this);
   }
 
   @override
-  List<_i13.ClusterProfile> get clusters =>
+  List<_i14.ClusterProfile> get clusters =>
       (super.noSuchMethod(
             Invocation.getter(#clusters),
-            returnValue: <_i13.ClusterProfile>[],
+            returnValue: <_i14.ClusterProfile>[],
           )
-          as List<_i13.ClusterProfile>);
+          as List<_i14.ClusterProfile>);
 
   @override
   bool get isLoading =>
@@ -158,15 +166,15 @@ class MockClusterListController extends _i1.Mock
           as _i2.StoreStatus);
 
   @override
-  _i3.ValueNotifier<_i14.SharedProfilesStatus> get sharedProfilesStatus =>
+  _i3.ValueNotifier<_i15.SharedProfilesStatus> get sharedProfilesStatus =>
       (super.noSuchMethod(
             Invocation.getter(#sharedProfilesStatus),
-            returnValue: _FakeValueNotifier_1<_i14.SharedProfilesStatus>(
+            returnValue: _FakeValueNotifier_1<_i15.SharedProfilesStatus>(
               this,
               Invocation.getter(#sharedProfilesStatus),
             ),
           )
-          as _i3.ValueNotifier<_i14.SharedProfilesStatus>);
+          as _i3.ValueNotifier<_i15.SharedProfilesStatus>);
 
   @override
   bool get hasListeners =>
@@ -174,66 +182,66 @@ class MockClusterListController extends _i1.Mock
           as bool);
 
   @override
-  _i15.Future<void> retrySharedProfilesSync() =>
+  _i16.Future<void> retrySharedProfilesSync() =>
       (super.noSuchMethod(
             Invocation.method(#retrySharedProfilesSync, []),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  _i15.Future<void> loadClusters() =>
+  _i16.Future<void> loadClusters() =>
       (super.noSuchMethod(
             Invocation.method(#loadClusters, []),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  _i15.Future<void> discardUnreadable() =>
+  _i16.Future<void> discardUnreadable() =>
       (super.noSuchMethod(
             Invocation.method(#discardUnreadable, []),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  _i15.Future<void> addCluster(_i13.ClusterProfile? profile) =>
+  _i16.Future<void> addCluster(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#addCluster, [profile]),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  _i15.Future<void> updateCluster(
+  _i16.Future<void> updateCluster(
     int? index,
-    _i13.ClusterProfile? updatedProfile,
+    _i14.ClusterProfile? updatedProfile,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#updateCluster, [index, updatedProfile]),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  _i15.Future<void> deleteCluster(int? index) =>
+  _i16.Future<void> deleteCluster(int? index) =>
       (super.noSuchMethod(
             Invocation.method(#deleteCluster, [index]),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  _i15.Future<_i14.ImportSummary?> importClustersZip(
+  _i16.Future<_i15.ImportSummary?> importClustersZip(
     List<int>? zipBytes, {
-    _i14.ImportConflictResolver? onConflict,
+    _i15.ImportConflictResolver? onConflict,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
@@ -241,14 +249,14 @@ class MockClusterListController extends _i1.Mock
               [zipBytes],
               {#onConflict: onConflict},
             ),
-            returnValue: _i15.Future<_i14.ImportSummary?>.value(),
+            returnValue: _i16.Future<_i15.ImportSummary?>.value(),
           )
-          as _i15.Future<_i14.ImportSummary?>);
+          as _i16.Future<_i15.ImportSummary?>);
 
   @override
-  _i15.Future<_i14.ImportSummary?> importClusters(
+  _i16.Future<_i15.ImportSummary?> importClusters(
     String? jsonString, {
-    _i14.ImportConflictResolver? onConflict,
+    _i15.ImportConflictResolver? onConflict,
   }) =>
       (super.noSuchMethod(
             Invocation.method(
@@ -256,13 +264,13 @@ class MockClusterListController extends _i1.Mock
               [jsonString],
               {#onConflict: onConflict},
             ),
-            returnValue: _i15.Future<_i14.ImportSummary?>.value(),
+            returnValue: _i16.Future<_i15.ImportSummary?>.value(),
           )
-          as _i15.Future<_i14.ImportSummary?>);
+          as _i16.Future<_i15.ImportSummary?>);
 
   @override
-  _i15.Future<List<int>> exportClustersZip(
-    List<_i13.ClusterProfile>? clustersToExport, {
+  _i16.Future<List<int>> exportClustersZip(
+    List<_i14.ClusterProfile>? clustersToExport, {
     String? encryptionPassphrase,
   }) =>
       (super.noSuchMethod(
@@ -271,33 +279,33 @@ class MockClusterListController extends _i1.Mock
               [clustersToExport],
               {#encryptionPassphrase: encryptionPassphrase},
             ),
-            returnValue: _i15.Future<List<int>>.value(<int>[]),
+            returnValue: _i16.Future<List<int>>.value(<int>[]),
           )
-          as _i15.Future<List<int>>);
+          as _i16.Future<List<int>>);
 
   @override
-  _i15.Future<String> exportClusters(
-    List<_i13.ClusterProfile>? clustersToExport,
+  _i16.Future<String> exportClusters(
+    List<_i14.ClusterProfile>? clustersToExport,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#exportClusters, [clustersToExport]),
-            returnValue: _i15.Future<String>.value(
-              _i16.dummyValue<String>(
+            returnValue: _i16.Future<String>.value(
+              _i17.dummyValue<String>(
                 this,
                 Invocation.method(#exportClusters, [clustersToExport]),
               ),
             ),
           )
-          as _i15.Future<String>);
+          as _i16.Future<String>);
 
   @override
-  void addListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );
@@ -319,7 +327,7 @@ class MockClusterListController extends _i1.Mock
 ///
 /// See the documentation for Mockito's code generation for more information.
 class MockActiveConnectionController extends _i1.Mock
-    implements _i18.ActiveConnectionController {
+    implements _i19.ActiveConnectionController {
   MockActiveConnectionController() {
     _i1.throwOnMissingStub(this);
   }
@@ -330,12 +338,12 @@ class MockActiveConnectionController extends _i1.Mock
           as bool);
 
   @override
-  List<_i18.OpenTopicRecord> get openTopics =>
+  List<_i19.OpenTopicRecord> get openTopics =>
       (super.noSuchMethod(
             Invocation.getter(#openTopics),
-            returnValue: <_i18.OpenTopicRecord>[],
+            returnValue: <_i19.OpenTopicRecord>[],
           )
-          as List<_i18.OpenTopicRecord>);
+          as List<_i19.OpenTopicRecord>);
 
   @override
   List<String> get unrestoredTopics =>
@@ -357,7 +365,7 @@ class MockActiveConnectionController extends _i1.Mock
   );
 
   @override
-  bool isConnectingCluster(_i13.ClusterProfile? profile) =>
+  bool isConnectingCluster(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#isConnectingCluster, [profile]),
             returnValue: false,
@@ -371,7 +379,7 @@ class MockActiveConnectionController extends _i1.Mock
   );
 
   @override
-  bool hasRunningOperations(_i13.ClusterProfile? profile) =>
+  bool hasRunningOperations(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#hasRunningOperations, [profile]),
             returnValue: false,
@@ -379,9 +387,9 @@ class MockActiveConnectionController extends _i1.Mock
           as bool);
 
   @override
-  _i18.OpenTopicRecord? openTopic({
+  _i19.OpenTopicRecord? openTopic({
     required _i6.TopicMetadata? topic,
-    _i13.ClusterProfile? profile,
+    _i14.ClusterProfile? profile,
     bool? forceNew = false,
   }) =>
       (super.noSuchMethod(
@@ -391,11 +399,16 @@ class MockActiveConnectionController extends _i1.Mock
               #forceNew: forceNew,
             }),
           )
-          as _i18.OpenTopicRecord?);
+          as _i19.OpenTopicRecord?);
 
   @override
-  _i15.Future<_i18.OpenTopicRecord?> openTopicByName(
-    _i13.ClusterProfile? profile,
+  _i19.OpenTopicRecord? duplicateTopicTab(String? sourceTabId) =>
+      (super.noSuchMethod(Invocation.method(#duplicateTopicTab, [sourceTabId]))
+          as _i19.OpenTopicRecord?);
+
+  @override
+  _i16.Future<_i19.OpenTopicRecord?> openTopicByName(
+    _i14.ClusterProfile? profile,
     String? name, {
     bool? forceNew = false,
   }) =>
@@ -405,24 +418,24 @@ class MockActiveConnectionController extends _i1.Mock
               [profile, name],
               {#forceNew: forceNew},
             ),
-            returnValue: _i15.Future<_i18.OpenTopicRecord?>.value(),
+            returnValue: _i16.Future<_i19.OpenTopicRecord?>.value(),
           )
-          as _i15.Future<_i18.OpenTopicRecord?>);
+          as _i16.Future<_i19.OpenTopicRecord?>);
 
   @override
-  _i18.OpenTopicRecord? streamTopicWithDefaults(
+  _i19.OpenTopicRecord? streamTopicWithDefaults(
     _i6.TopicMetadata? topic, [
-    _i13.ClusterProfile? profile,
+    _i14.ClusterProfile? profile,
   ]) =>
       (super.noSuchMethod(
             Invocation.method(#streamTopicWithDefaults, [topic, profile]),
           )
-          as _i18.OpenTopicRecord?);
+          as _i19.OpenTopicRecord?);
 
   @override
   void setActiveTopic(
     _i6.TopicMetadata? topic, [
-    _i13.ClusterProfile? profile,
+    _i14.ClusterProfile? profile,
   ]) => super.noSuchMethod(
     Invocation.method(#setActiveTopic, [topic, profile]),
     returnValueForMissingStub: null,
@@ -435,7 +448,7 @@ class MockActiveConnectionController extends _i1.Mock
   );
 
   @override
-  void setActiveTopicRecord(_i18.OpenTopicRecord? record) => super.noSuchMethod(
+  void setActiveTopicRecord(_i19.OpenTopicRecord? record) => super.noSuchMethod(
     Invocation.method(#setActiveTopicRecord, [record]),
     returnValueForMissingStub: null,
   );
@@ -460,13 +473,13 @@ class MockActiveConnectionController extends _i1.Mock
   );
 
   @override
-  _i15.Future<void> connect(_i13.ClusterProfile? profile) =>
+  _i16.Future<void> connect(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#connect, [profile]),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
   void disconnect() => super.noSuchMethod(
@@ -475,13 +488,13 @@ class MockActiveConnectionController extends _i1.Mock
   );
 
   @override
-  void addListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );
@@ -565,7 +578,7 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
   String get topicFilter =>
       (super.noSuchMethod(
             Invocation.getter(#topicFilter),
-            returnValue: _i16.dummyValue<String>(
+            returnValue: _i17.dummyValue<String>(
               this,
               Invocation.getter(#topicFilter),
             ),
@@ -640,12 +653,12 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
           as bool);
 
   @override
-  List<_i6.TopicMetadata>? getTopics(_i13.ClusterProfile? cluster) =>
+  List<_i6.TopicMetadata>? getTopics(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#getTopics, [cluster]))
           as List<_i6.TopicMetadata>?);
 
   @override
-  bool hasCachedTopics(_i13.ClusterProfile? cluster) =>
+  bool hasCachedTopics(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(
             Invocation.method(#hasCachedTopics, [cluster]),
             returnValue: false,
@@ -653,12 +666,12 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
           as bool);
 
   @override
-  DateTime? fetchedAt(_i13.ClusterProfile? cluster) =>
+  DateTime? fetchedAt(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#fetchedAt, [cluster]))
           as DateTime?);
 
   @override
-  bool isLoading(_i13.ClusterProfile? cluster) =>
+  bool isLoading(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(
             Invocation.method(#isLoading, [cluster]),
             returnValue: false,
@@ -666,32 +679,32 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
           as bool);
 
   @override
-  String? errorFor(_i13.ClusterProfile? cluster) =>
+  String? errorFor(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#errorFor, [cluster])) as String?);
 
   @override
-  _i6.TopicMetadata? findTopic(_i13.ClusterProfile? cluster, String? name) =>
+  _i6.TopicMetadata? findTopic(_i14.ClusterProfile? cluster, String? name) =>
       (super.noSuchMethod(Invocation.method(#findTopic, [cluster, name]))
           as _i6.TopicMetadata?);
 
   @override
-  _i15.Future<_i6.TopicMetadata> resolveTopic(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<_i6.TopicMetadata> resolveTopic(
+    _i14.ClusterProfile? cluster,
     String? name,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#resolveTopic, [cluster, name]),
-            returnValue: _i15.Future<_i6.TopicMetadata>.value(
+            returnValue: _i16.Future<_i6.TopicMetadata>.value(
               _FakeTopicMetadata_5(
                 this,
                 Invocation.method(#resolveTopic, [cluster, name]),
               ),
             ),
           )
-          as _i15.Future<_i6.TopicMetadata>);
+          as _i16.Future<_i6.TopicMetadata>);
 
   @override
-  _i7.TopicConfigView configFor(_i13.ClusterProfile? cluster, String? topic) =>
+  _i7.TopicConfigView configFor(_i14.ClusterProfile? cluster, String? topic) =>
       (super.noSuchMethod(
             Invocation.method(#configFor, [cluster, topic]),
             returnValue: _FakeTopicConfigView_6(
@@ -702,47 +715,47 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
           as _i7.TopicConfigView);
 
   @override
-  void ensureConfig(_i13.ClusterProfile? cluster, String? topic) =>
+  void ensureConfig(_i14.ClusterProfile? cluster, String? topic) =>
       super.noSuchMethod(
         Invocation.method(#ensureConfig, [cluster, topic]),
         returnValueForMissingStub: null,
       );
 
   @override
-  void retryConfig(_i13.ClusterProfile? cluster, String? topic) =>
+  void retryConfig(_i14.ClusterProfile? cluster, String? topic) =>
       super.noSuchMethod(
         Invocation.method(#retryConfig, [cluster, topic]),
         returnValueForMissingStub: null,
       );
 
   @override
-  _i15.Future<void> fetchTopics(
-    _i13.ClusterProfile? cluster, {
+  _i16.Future<void> fetchTopics(
+    _i14.ClusterProfile? cluster, {
     bool? force = false,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#fetchTopics, [cluster], {#force: force}),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  List<_i6.TopicMetadata>? cachedTopics(_i13.ClusterProfile? profile) =>
+  List<_i6.TopicMetadata>? cachedTopics(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(Invocation.method(#cachedTopics, [profile]))
           as List<_i6.TopicMetadata>?);
 
   @override
-  _i15.Future<void> refreshTopics(_i13.ClusterProfile? profile) =>
+  _i16.Future<void> refreshTopics(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#refreshTopics, [profile]),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  void clearTopics(_i13.ClusterProfile? profile) => super.noSuchMethod(
+  void clearTopics(_i14.ClusterProfile? profile) => super.noSuchMethod(
     Invocation.method(#clearTopics, [profile]),
     returnValueForMissingStub: null,
   );
@@ -762,6 +775,13 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
   );
 
   @override
+  void copyTopicSearchState(String? sourceTabId, String? targetTabId) =>
+      super.noSuchMethod(
+        Invocation.method(#copyTopicSearchState, [sourceTabId, targetTabId]),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void releaseTopicViewByName(String? topicName, String? clusterName) =>
       super.noSuchMethod(
         Invocation.method(#releaseTopicViewByName, [topicName, clusterName]),
@@ -771,7 +791,7 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
   @override
   void startTopicStream(
     String? tabId,
-    _i13.ClusterProfile? profile,
+    _i14.ClusterProfile? profile,
     String? topicName,
   ) => super.noSuchMethod(
     Invocation.method(#startTopicStream, [tabId, profile, topicName]),
@@ -785,13 +805,13 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
   );
 
   @override
-  void clearCache(_i13.ClusterProfile? cluster) => super.noSuchMethod(
+  void clearCache(_i14.ClusterProfile? cluster) => super.noSuchMethod(
     Invocation.method(#clearCache, [cluster]),
     returnValueForMissingStub: null,
   );
 
   @override
-  _i5.TopicListView topicListView(_i13.ClusterProfile? profile) =>
+  _i5.TopicListView topicListView(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#topicListView, [profile]),
             returnValue: _FakeTopicListView_7(
@@ -802,7 +822,7 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
           as _i5.TopicListView);
 
   @override
-  List<_i6.TopicMetadata> topics(_i13.ClusterProfile? profile) =>
+  List<_i6.TopicMetadata> topics(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#topics, [profile]),
             returnValue: <_i6.TopicMetadata>[],
@@ -888,22 +908,22 @@ class MockTopicController extends _i1.Mock implements _i7.TopicController {
   );
 
   @override
-  _i15.Future<void> loadTopicPreferences(_i13.ClusterProfile? profile) =>
+  _i16.Future<void> loadTopicPreferences(_i14.ClusterProfile? profile) =>
       (super.noSuchMethod(
             Invocation.method(#loadTopicPreferences, [profile]),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  void addListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );
@@ -961,7 +981,7 @@ class MockTopicViewControllerRegistry extends _i1.Mock
   @override
   _i10.TopicFactsController facts(
     String? tabKeyOrTopicName,
-    _i13.ClusterProfile? profile,
+    _i14.ClusterProfile? profile,
     String? topicName, [
     String? clusterName,
   ]) =>
@@ -985,9 +1005,30 @@ class MockTopicViewControllerRegistry extends _i1.Mock
           as _i10.TopicFactsController);
 
   @override
+  _i11.TopicTabSearchController search(
+    String? tabKeyOrTopicName, [
+    String? clusterName,
+  ]) =>
+      (super.noSuchMethod(
+            Invocation.method(#search, [tabKeyOrTopicName, clusterName]),
+            returnValue: _FakeTopicTabSearchController_11(
+              this,
+              Invocation.method(#search, [tabKeyOrTopicName, clusterName]),
+            ),
+          )
+          as _i11.TopicTabSearchController);
+
+  @override
+  void copySearchState(String? sourceTabKey, String? targetTabKey) =>
+      super.noSuchMethod(
+        Invocation.method(#copySearchState, [sourceTabKey, targetTabKey]),
+        returnValueForMissingStub: null,
+      );
+
+  @override
   void streamWithDefaults(
     String? tabKey,
-    _i13.ClusterProfile? profile,
+    _i14.ClusterProfile? profile,
     String? topicName,
   ) => super.noSuchMethod(
     Invocation.method(#streamWithDefaults, [tabKey, profile, topicName]),
@@ -1025,7 +1066,7 @@ class MockTopicViewControllerRegistry extends _i1.Mock
 /// A class which mocks [SchemaController].
 ///
 /// See the documentation for Mockito's code generation for more information.
-class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
+class MockSchemaController extends _i1.Mock implements _i20.SchemaController {
   MockSchemaController() {
     _i1.throwOnMissingStub(this);
   }
@@ -1042,12 +1083,12 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
   );
 
   @override
-  List<String>? getSchemas(_i13.ClusterProfile? cluster) =>
+  List<String>? getSchemas(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#getSchemas, [cluster]))
           as List<String>?);
 
   @override
-  bool isLoading(_i13.ClusterProfile? cluster) =>
+  bool isLoading(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(
             Invocation.method(#isLoading, [cluster]),
             returnValue: false,
@@ -1055,35 +1096,35 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
           as bool);
 
   @override
-  String? errorFor(_i13.ClusterProfile? cluster) =>
+  String? errorFor(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#errorFor, [cluster])) as String?);
 
   @override
-  Object? errorObjectFor(_i13.ClusterProfile? cluster) =>
+  Object? errorObjectFor(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#errorObjectFor, [cluster]))
           as Object?);
 
   @override
-  _i15.Future<void> fetchSchemas(
-    _i13.ClusterProfile? cluster, {
+  _i16.Future<void> fetchSchemas(
+    _i14.ClusterProfile? cluster, {
     bool? force = false,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#fetchSchemas, [cluster], {#force: force}),
-            returnValue: _i15.Future<void>.value(),
-            returnValueForMissingStub: _i15.Future<void>.value(),
+            returnValue: _i16.Future<void>.value(),
+            returnValueForMissingStub: _i16.Future<void>.value(),
           )
-          as _i15.Future<void>);
+          as _i16.Future<void>);
 
   @override
-  void clearCache(_i13.ClusterProfile? cluster) => super.noSuchMethod(
+  void clearCache(_i14.ClusterProfile? cluster) => super.noSuchMethod(
     Invocation.method(#clearCache, [cluster]),
     returnValueForMissingStub: null,
   );
 
   @override
-  _i19.SchemaTypeState schemaTypeFor(
-    _i13.ClusterProfile? cluster,
+  _i20.SchemaTypeState schemaTypeFor(
+    _i14.ClusterProfile? cluster,
     String? subject, {
     int? version,
   }) =>
@@ -1093,7 +1134,7 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               [cluster, subject],
               {#version: version},
             ),
-            returnValue: _i16.dummyValue<_i19.SchemaTypeState>(
+            returnValue: _i17.dummyValue<_i20.SchemaTypeState>(
               this,
               Invocation.method(
                 #schemaTypeFor,
@@ -1102,11 +1143,11 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               ),
             ),
           )
-          as _i19.SchemaTypeState);
+          as _i20.SchemaTypeState);
 
   @override
-  _i15.Future<_i11.SubjectSchemaViewDto> fetchSubjectSchemaView(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<_i12.SubjectSchemaViewDto> fetchSubjectSchemaView(
+    _i14.ClusterProfile? cluster,
     String? subject, {
     int? version,
     bool? force = false,
@@ -1117,8 +1158,8 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               [cluster, subject],
               {#version: version, #force: force},
             ),
-            returnValue: _i15.Future<_i11.SubjectSchemaViewDto>.value(
-              _FakeSubjectSchemaViewDto_11(
+            returnValue: _i16.Future<_i12.SubjectSchemaViewDto>.value(
+              _FakeSubjectSchemaViewDto_12(
                 this,
                 Invocation.method(
                   #fetchSubjectSchemaView,
@@ -1128,16 +1169,16 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               ),
             ),
           )
-          as _i15.Future<_i11.SubjectSchemaViewDto>);
+          as _i16.Future<_i12.SubjectSchemaViewDto>);
 
   @override
-  String? globalCompatibilityFor(_i13.ClusterProfile? cluster) =>
+  String? globalCompatibilityFor(_i14.ClusterProfile? cluster) =>
       (super.noSuchMethod(Invocation.method(#globalCompatibilityFor, [cluster]))
           as String?);
 
   @override
   String? subjectCompatibilityFor(
-    _i13.ClusterProfile? cluster,
+    _i14.ClusterProfile? cluster,
     String? subject,
   ) =>
       (super.noSuchMethod(
@@ -1146,7 +1187,7 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
           as String?);
 
   @override
-  bool hasSubjectCompatibility(_i13.ClusterProfile? cluster, String? subject) =>
+  bool hasSubjectCompatibility(_i14.ClusterProfile? cluster, String? subject) =>
       (super.noSuchMethod(
             Invocation.method(#hasSubjectCompatibility, [cluster, subject]),
             returnValue: false,
@@ -1154,8 +1195,8 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
           as bool);
 
   @override
-  _i15.Future<String> fetchGlobalCompatibility(
-    _i13.ClusterProfile? cluster, {
+  _i16.Future<String> fetchGlobalCompatibility(
+    _i14.ClusterProfile? cluster, {
     bool? force = false,
   }) =>
       (super.noSuchMethod(
@@ -1164,8 +1205,8 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               [cluster],
               {#force: force},
             ),
-            returnValue: _i15.Future<String>.value(
-              _i16.dummyValue<String>(
+            returnValue: _i16.Future<String>.value(
+              _i17.dummyValue<String>(
                 this,
                 Invocation.method(
                   #fetchGlobalCompatibility,
@@ -1175,11 +1216,11 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               ),
             ),
           )
-          as _i15.Future<String>);
+          as _i16.Future<String>);
 
   @override
-  _i15.Future<String?> fetchSubjectCompatibility(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<String?> fetchSubjectCompatibility(
+    _i14.ClusterProfile? cluster,
     String? subject, {
     bool? force = false,
   }) =>
@@ -1189,35 +1230,35 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               [cluster, subject],
               {#force: force},
             ),
-            returnValue: _i15.Future<String?>.value(),
+            returnValue: _i16.Future<String?>.value(),
           )
-          as _i15.Future<String?>);
+          as _i16.Future<String?>);
 
   @override
-  List<_i11.SubjectAssociationDto> associatedTopics(
-    _i13.ClusterProfile? cluster,
+  List<_i12.SubjectAssociationDto> associatedTopics(
+    _i14.ClusterProfile? cluster,
     List<String>? topics,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#associatedTopics, [cluster, topics]),
-            returnValue: <_i11.SubjectAssociationDto>[],
+            returnValue: <_i12.SubjectAssociationDto>[],
           )
-          as List<_i11.SubjectAssociationDto>);
+          as List<_i12.SubjectAssociationDto>);
 
   @override
-  _i15.Future<List<String>> fetchSchemaFields(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<List<String>> fetchSchemaFields(
+    _i14.ClusterProfile? cluster,
     String? topic,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#fetchSchemaFields, [cluster, topic]),
-            returnValue: _i15.Future<List<String>>.value(<String>[]),
+            returnValue: _i16.Future<List<String>>.value(<String>[]),
           )
-          as _i15.Future<List<String>>);
+          as _i16.Future<List<String>>);
 
   @override
-  _i15.Future<String> fetchSchemaContent(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<String> fetchSchemaContent(
+    _i14.ClusterProfile? cluster,
     String? subject, {
     int? version,
   }) =>
@@ -1227,8 +1268,8 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               [cluster, subject],
               {#version: version},
             ),
-            returnValue: _i15.Future<String>.value(
-              _i16.dummyValue<String>(
+            returnValue: _i16.Future<String>.value(
+              _i17.dummyValue<String>(
                 this,
                 Invocation.method(
                   #fetchSchemaContent,
@@ -1238,22 +1279,22 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               ),
             ),
           )
-          as _i15.Future<String>);
+          as _i16.Future<String>);
 
   @override
-  _i15.Future<List<int>> fetchSchemaVersions(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<List<int>> fetchSchemaVersions(
+    _i14.ClusterProfile? cluster,
     String? subject,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#fetchSchemaVersions, [cluster, subject]),
-            returnValue: _i15.Future<List<int>>.value(<int>[]),
+            returnValue: _i16.Future<List<int>>.value(<int>[]),
           )
-          as _i15.Future<List<int>>);
+          as _i16.Future<List<int>>);
 
   @override
-  _i15.Future<_i11.SchemaCompatibilityResult> checkCompatibility(
-    _i13.ClusterProfile? cluster,
+  _i16.Future<_i12.SchemaCompatibilityResult> checkCompatibility(
+    _i14.ClusterProfile? cluster,
     String? subject, {
     int? version,
     required String? schema,
@@ -1264,8 +1305,8 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               [cluster, subject],
               {#version: version, #schema: schema},
             ),
-            returnValue: _i15.Future<_i11.SchemaCompatibilityResult>.value(
-              _FakeSchemaCompatibilityResult_12(
+            returnValue: _i16.Future<_i12.SchemaCompatibilityResult>.value(
+              _FakeSchemaCompatibilityResult_13(
                 this,
                 Invocation.method(
                   #checkCompatibility,
@@ -1275,27 +1316,27 @@ class MockSchemaController extends _i1.Mock implements _i19.SchemaController {
               ),
             ),
           )
-          as _i15.Future<_i11.SchemaCompatibilityResult>);
+          as _i16.Future<_i12.SchemaCompatibilityResult>);
 
   @override
-  _i15.Future<List<String>> getAssociatedTopics(
+  _i16.Future<List<String>> getAssociatedTopics(
     String? subject,
     List<String>? availableTopics,
   ) =>
       (super.noSuchMethod(
             Invocation.method(#getAssociatedTopics, [subject, availableTopics]),
-            returnValue: _i15.Future<List<String>>.value(<String>[]),
+            returnValue: _i16.Future<List<String>>.value(<String>[]),
           )
-          as _i15.Future<List<String>>);
+          as _i16.Future<List<String>>);
 
   @override
-  void addListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void addListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#addListener, [listener]),
     returnValueForMissingStub: null,
   );
 
   @override
-  void removeListener(_i17.VoidCallback? listener) => super.noSuchMethod(
+  void removeListener(_i18.VoidCallback? listener) => super.noSuchMethod(
     Invocation.method(#removeListener, [listener]),
     returnValueForMissingStub: null,
   );

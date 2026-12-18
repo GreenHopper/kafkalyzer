@@ -111,6 +111,15 @@ class MessagesView extends StatefulWidget {
   /// Token that resets follow-newest to enabled when changed (e.g. stream start).
   final Object? followResetToken;
 
+  /// Initial in-memory quick filter phrase and change callback so callers
+  /// (such as per-tab search state) can preserve the filter across remounts.
+  final String initialSearchPhrase;
+  final ValueChanged<String>? onSearchPhraseChanged;
+
+  /// Initial "show non-matches as dimmed" flag and change callback.
+  final bool initialShowNonMatches;
+  final ValueChanged<bool>? onShowNonMatchesChanged;
+
   /// Test hook invoked whenever the quick-filter predicate is evaluated.
   @visibleForTesting
   final void Function(KafkaMessage)? onFilterEvaluated;
@@ -135,6 +144,10 @@ class MessagesView extends StatefulWidget {
     this.errorMessage,
     this.showFollowControl = false,
     this.followResetToken,
+    this.initialSearchPhrase = '',
+    this.onSearchPhraseChanged,
+    this.initialShowNonMatches = false,
+    this.onShowNonMatchesChanged,
     this.onFilterEvaluated,
   });
 
@@ -186,6 +199,8 @@ class MessagesViewState extends State<MessagesView> {
   @override
   void initState() {
     super.initState();
+    _searchPhrase = widget.initialSearchPhrase;
+    _showNonMatches = widget.initialShowNonMatches;
     HardwareKeyboard.instance.addHandler(_handleInspectorShortcut);
     _updateFilters();
     _loadSortPreferences();
@@ -946,22 +961,28 @@ class MessagesViewState extends State<MessagesView> {
                   MessageSearchBar(
                     searchPhrase: _searchPhrase,
                     onSearchChanged: (val) {
-                      setState(() {
-                        _searchPhrase = val;
-                        _updateFilters();
-                      });
+                      _searchPhrase = val;
+                      widget.onSearchPhraseChanged?.call(val);
+                      if (mounted) {
+                        setState(() {
+                          _updateFilters();
+                        });
+                      }
                     },
                     matchCount: _cachedMatchCount,
                     totalCount: widget.messages.length,
                     showNonMatches: _showNonMatches,
                     onShowNonMatchesChanged: (val) {
-                      setState(() {
-                        _showNonMatches = val;
-                        if (!val) {
-                          _exportIncludeNonMatches = false;
-                        }
-                        _updateFilters();
-                      });
+                      _showNonMatches = val;
+                      widget.onShowNonMatchesChanged?.call(val);
+                      if (mounted) {
+                        setState(() {
+                          if (!val) {
+                            _exportIncludeNonMatches = false;
+                          }
+                          _updateFilters();
+                        });
+                      }
                     },
                   ),
                   if (_activeView == 'table') ...[
