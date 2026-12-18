@@ -8,6 +8,8 @@ import 'package:flutter_rust_bridge_hooks/flutter_rust_bridge_hooks.dart';
 // crate dir rust/, release profile, routed to the app bundle.
 void main(List<String> args) async {
   await build(args, (input, output) async {
+    // Flutter also runs the hook for non-code asset builds; only cargo needs to run for code assets.
+    if (!input.config.buildCodeAssets) return;
     await FlutterRustBridgeNativeAssetsBuilder(
       extraCargoEnvironmentVariables: cargoEnvironment(
         input.config.code.targetOS,

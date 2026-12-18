@@ -85,33 +85,13 @@ class ScriptProgressWidget extends StatelessWidget {
                             ),
                           )
                         : (stepStatus == StepStatus.completed
-                              ? Builder(
-                                  builder: (context) {
-                                    int totalMatches = 0;
-                                    int topicsWithMatches = 0;
-                                    for (final topic in step.topicNames) {
-                                      final count = runner.getMatchCount(
-                                        step.id,
-                                        topic,
-                                      );
-                                      totalMatches += count;
-                                      if (count > 0) topicsWithMatches++;
-                                    }
-                                    final l10n = AppLocalizations.of(context);
-                                    return Text(
-                                      l10n?.matchesFoundInTopics(
-                                            totalMatches,
-                                            topicsWithMatches,
-                                          ) ??
-                                          "$totalMatches matches found in $topicsWithMatches topics",
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.primary,
-                                      ),
-                                    );
-                                  },
+                              ? _buildStepMatches(context, step)
+                              : stepStatus == StepStatus.running
+                              // Match counts change on the search controller, not on the runner.
+                              ? ListenableBuilder(
+                                  listenable: runner.multiSearchController,
+                                  builder: (context, _) =>
+                                      _buildStepMatches(context, step),
                                 )
                               : Text(
                                   overrideClusterName ?? step.clusterName,
@@ -166,6 +146,25 @@ class ScriptProgressWidget extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildStepMatches(BuildContext context, ScriptStep step) {
+    int totalMatches = 0;
+    int topicsWithMatches = 0;
+    for (final topic in step.topicNames) {
+      final count = runner.getMatchCount(step.id, topic);
+      totalMatches += count;
+      if (count > 0) topicsWithMatches++;
+    }
+    final l10n = AppLocalizations.of(context);
+    return Text(
+      l10n?.matchesFoundInTopics(totalMatches, topicsWithMatches) ??
+          "$totalMatches matches found in $topicsWithMatches topics",
+      style: TextStyle(
+        fontSize: 12,
+        color: Theme.of(context).colorScheme.primary,
+      ),
     );
   }
 

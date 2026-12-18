@@ -104,7 +104,8 @@ class TopicAnalysisController extends ChangeNotifier {
   String? _historySaveError;
   bool _savedCurrentScan = false;
   FieldValueFilter? _valueFilter;
-  DuplicateDetectionScope _duplicateScope = DuplicateDetectionScope.payloadOnly;
+  DuplicateDetectionScope _duplicateScope =
+      DuplicateDetectionScope.keyAndPayload;
 
   ClusterProfile? _lastProfile;
   String? _lastTopic;

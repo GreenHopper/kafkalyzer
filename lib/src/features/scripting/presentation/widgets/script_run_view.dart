@@ -17,6 +17,9 @@ class ScriptRunView extends StatefulWidget {
   final Map<String, String>? initialValues;
   final void Function(ScriptRun)? onRunFinished;
 
+  /// Opens the results of an ended run (any final status).
+  final void Function(ScriptRun)? onShowResults;
+
   /// Session-wide collaborators; null falls back to the application container.
   final ScriptRunner? runner;
   final ClusterListController? clusterController;
@@ -26,6 +29,7 @@ class ScriptRunView extends StatefulWidget {
     required this.script,
     this.initialValues,
     this.onRunFinished,
+    this.onShowResults,
     this.runner,
     this.clusterController,
   });
@@ -88,6 +92,25 @@ class _ScriptRunViewState extends State<ScriptRunView> {
     }
 
     runner.addListener(_onRunnerChanged);
+  }
+
+  // The State survives script switches and definition saves, so keep one
+  // controller per current variable; otherwise new fields bind to nothing.
+  @override
+  void didUpdateWidget(covariant ScriptRunView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final names = {for (final v in widget.script.variables) v.name};
+    _controllers.removeWhere((name, c) {
+      if (names.contains(name)) return false;
+      c.dispose();
+      return true;
+    });
+    for (final name in names) {
+      _controllers.putIfAbsent(
+        name,
+        () => TextEditingController(text: widget.initialValues?[name] ?? ""),
+      );
+    }
   }
 
   @override
@@ -311,7 +334,7 @@ class _ScriptRunViewState extends State<ScriptRunView> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 12.0),
           child: TextField(
-            controller: _controllers[v.name],
+            controller: _controllers[v.name]!,
             keyboardType: isNumeric ? TextInputType.number : TextInputType.text,
             decoration: InputDecoration(
               labelText: v.name,
@@ -567,9 +590,23 @@ class _ScriptRunViewState extends State<ScriptRunView> {
             listenable: runner,
             builder: (context, _) {
               final l10n = AppLocalizations.of(context);
+              final endedRun = runner.isRunning ? null : runner.currentRun;
+              final canShowResults =
+                  widget.onShowResults != null &&
+                  endedRun != null &&
+                  endedRun.scriptName == widget.script.name &&
+                  endedRun.path.isNotEmpty;
               return Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  if (canShowResults) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => widget.onShowResults!(endedRun),
+                      icon: const Icon(Icons.list_alt),
+                      label: Text(l10n?.showRunResults ?? "Show Results"),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   if (runner.isRunning)
                     OutlinedButton(
                       onPressed: () {

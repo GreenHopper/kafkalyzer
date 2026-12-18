@@ -242,6 +242,7 @@
   "createNewScript": "Create New Script",
   "editDefinition": "Edit Definition",
   "newRun": "New Run",
+  "showRunResults": "Show Results",
   "history": "History",
   "noPastRunsFound": "No past runs found.",
   "runResultDeleted": "Run result deleted",
@@ -2303,6 +2304,17 @@
   "stepStatusCompleted": "COMPLETED",
   "stepStatusFailed": "FAILED",
   "remainingCount": "{count, plural, =1{{formatted} remaining} other{{formatted} remaining}}",
+  "matchesSoFar": "{count, plural, =1{{formatted} match} other{{formatted} matches}}",
+  "@matchesSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "formatted": {
+        "type": "String"
+      }
+    }
+  },
   "@remainingCount": {
     "placeholders": {
       "count": {

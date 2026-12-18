@@ -411,18 +411,18 @@ void main() {
       },
     );
 
-    test('defaults to payloadOnly duplicate scope and allows toggling', () {
+    test('defaults to keyAndPayload duplicate scope and allows toggling', () {
       expect(
         controller.duplicateScope,
-        equals(DuplicateDetectionScope.payloadOnly),
+        equals(DuplicateDetectionScope.keyAndPayload),
       );
       var notifyCount = 0;
       controller.addListener(() => notifyCount++);
 
-      controller.setDuplicateScope(DuplicateDetectionScope.keyAndPayload);
+      controller.setDuplicateScope(DuplicateDetectionScope.payloadOnly);
       expect(
         controller.duplicateScope,
-        equals(DuplicateDetectionScope.keyAndPayload),
+        equals(DuplicateDetectionScope.payloadOnly),
       );
       expect(notifyCount, 1);
     });

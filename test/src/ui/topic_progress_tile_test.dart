@@ -190,5 +190,50 @@ void main() {
       expect(find.text('ABGESCHLOSSEN'), findsOneWidget);
       expect(find.text('1 Treffer gefunden (500 durchsucht)'), findsOneWidget);
     });
+
+    Future<void> pumpRunning(
+      WidgetTester tester, {
+      int? matchCount,
+      Locale locale = const Locale('en'),
+    }) {
+      return tester.pumpWidget(
+        MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: TopicProgressTile(
+              topic: 'topic-live',
+              status: StepStatus.running,
+              progress: SearchProgress(1000, 5000),
+              matchCount: matchCount,
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('renders live match count while running', (tester) async {
+      await pumpRunning(tester, matchCount: 1234);
+      expect(find.textContaining('4.000 remaining'), findsOneWidget);
+      expect(find.textContaining(' · 1.234 matches'), findsOneWidget);
+    });
+
+    testWidgets('renders zero live matches while running', (tester) async {
+      await pumpRunning(tester, matchCount: 0);
+      expect(find.textContaining(' · 0 matches'), findsOneWidget);
+    });
+
+    testWidgets('renders live match count in German', (tester) async {
+      await pumpRunning(tester, matchCount: 1, locale: const Locale('de'));
+      expect(find.textContaining('4.000 verbleibend'), findsOneWidget);
+      expect(find.textContaining(' · 1 Treffer'), findsOneWidget);
+    });
+
+    testWidgets('omits live match count without matchCount', (tester) async {
+      await pumpRunning(tester);
+      expect(find.textContaining('4.000 remaining'), findsOneWidget);
+      expect(find.textContaining('match'), findsNothing);
+    });
   });
 }

@@ -31,11 +31,15 @@ class FakeScriptRunner extends ChangeNotifier implements ScriptRunner {
   final Map<String, int> matchCounts = {};
 
   @override
+  ScriptRun? currentRun;
+
+  @override
   Future<ScriptRun?> runScript(
     Script script,
     Map<String, String> variableValues, {
     ClusterProfile? overrideCluster,
   }) async {
+    this.variableValues = variableValues;
     isRunning = true;
     for (var step in script.steps) {
       stepStatuses[step.id] = StepStatus.pending;
@@ -142,7 +146,11 @@ void main() {
     ],
   );
 
-  Widget buildTestWidget(Script testScript, {Locale? locale}) {
+  Widget buildTestWidget(
+    Script testScript, {
+    Locale? locale,
+    void Function(ScriptRun)? onShowResults,
+  }) {
     return MaterialApp(
       locale: locale,
       theme: ThemeData(
@@ -154,7 +162,9 @@ void main() {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: const [Locale('en'), Locale('de')],
-      home: Scaffold(body: ScriptRunView(script: testScript)),
+      home: Scaffold(
+        body: ScriptRunView(script: testScript, onShowResults: onShowResults),
+      ),
     );
   }
 
@@ -423,6 +433,34 @@ void main() {
     },
   );
 
+  testWidgets('passes input of a variable added after the view was built', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Same State, other script: mirrors switching scripts in the list.
+    await tester.pumpWidget(buildTestWidget(script));
+    const other = Script(
+      id: '5',
+      name: 'Tracing',
+      variables: [
+        ScriptVariable(name: 'licensePlate', type: ScriptVariableType.string),
+      ],
+      steps: [ScriptStep(id: 's1', name: 'Step 1', clusterName: 'c1')],
+    );
+    await tester.pumpWidget(buildTestWidget(other));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'NAC02');
+    await tester.tap(find.text('Run Script (1 step)'));
+    await tester.pump();
+
+    expect(fakeRunner.variableValues, {'licensePlate': 'NAC02'});
+  });
+
   testWidgets('ScriptRunView renders German localization', (
     WidgetTester tester,
   ) async {
@@ -444,5 +482,74 @@ void main() {
 
     expect(find.text('Ausführungsfortschritt'), findsOneWidget);
     expect(find.text('Stopp'), findsOneWidget);
+  });
+
+  group('Show Results', () {
+    ScriptRun endedRun(ScriptRunStatus status, {String path = '/runs/r1'}) =>
+        ScriptRun(
+          id: 'r1',
+          scriptName: script.name,
+          timestamp: 0,
+          parameters: const {},
+          status: status,
+          path: path,
+        );
+
+    Future<List<ScriptRun>> startRun(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final opened = <ScriptRun>[];
+      await tester.pumpWidget(
+        buildTestWidget(script, onShowResults: opened.add),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Run Script (1 step)'));
+      await tester.pump();
+      return opened;
+    }
+
+    for (final status in [ScriptRunStatus.error, ScriptRunStatus.cancelled]) {
+      testWidgets('is offered after a run ended with ${status.name}', (
+        tester,
+      ) async {
+        final opened = await startRun(tester);
+        expect(find.text('Show Results'), findsNothing);
+
+        final run = endedRun(status);
+        fakeRunner.currentRun = run;
+        fakeRunner.setRunning(false);
+        await tester.pump();
+
+        await tester.tap(find.text('Show Results'));
+        expect(opened, [run]);
+        expect(find.text('New Run'), findsOneWidget);
+      });
+    }
+
+    testWidgets('is hidden without a stored run record', (tester) async {
+      await startRun(tester);
+      fakeRunner.currentRun = null;
+      fakeRunner.setRunning(false);
+      await tester.pump();
+      expect(find.text('New Run'), findsOneWidget);
+      expect(find.text('Show Results'), findsNothing);
+    });
+
+    testWidgets('is hidden for a run of another script', (tester) async {
+      await startRun(tester);
+      fakeRunner.currentRun = ScriptRun(
+        id: 'r2',
+        scriptName: 'Other Script',
+        timestamp: 0,
+        parameters: const {},
+        status: ScriptRunStatus.error,
+        path: '/runs/r2',
+      );
+      fakeRunner.setRunning(false);
+      await tester.pump();
+      expect(find.text('Show Results'), findsNothing);
+    });
   });
 }
