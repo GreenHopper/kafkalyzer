@@ -147,14 +147,16 @@ class _ExplorerViewState extends State<ExplorerView> {
               onToggleCollapsed: _toggleSidebar,
               onQuickJump: () => _showQuickJumpDialog(context),
             ),
-            if (_isSidebarCollapsed)
-              VerticalDivider(
-                width: 1,
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
+            _isSidebarCollapsed
+                ? VerticalDivider(
+                    width: 1,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  )
+                : const SizedBox.shrink(),
             Expanded(
+              key: const Key('explorer_main_content'),
               child: _buildContent(
                 context,
                 l10n,
@@ -514,11 +516,7 @@ class _ExplorerViewState extends State<ExplorerView> {
           padding: const EdgeInsets.all(4),
           constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
           visualDensity: VisualDensity.compact,
-          onPressed: () => activeController.openTopic(
-            topic: record.topic,
-            profile: record.profile,
-            forceNew: true,
-          ),
+          onPressed: () => activeController.duplicateTopicTab(record.id),
         ),
         const SizedBox(width: 4),
         IconButton(

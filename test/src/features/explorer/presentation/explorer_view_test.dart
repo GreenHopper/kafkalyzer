@@ -14,6 +14,7 @@ import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_ana
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_view_controllers.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart';
@@ -91,6 +92,16 @@ void main() {
     // Use FixedMockTopicController to handle missing hasCachedTopics stub in generated mocks
     mockTopicController = FixedMockTopicController();
     mockRegistry = MockTopicViewControllerRegistry();
+    final searchControllers = <String, TopicTabSearchController>{};
+    addTearDown(() {
+      for (final ctrl in searchControllers.values) {
+        ctrl.dispose();
+      }
+    });
+    when(mockRegistry.search(any, any)).thenAnswer((inv) {
+      final key = inv.positionalArguments[0] as String;
+      return searchControllers.putIfAbsent(key, TopicTabSearchController.new);
+    });
     when(mockTopicController.viewControllers).thenReturn(mockRegistry);
     mockSchemaController = FixedMockSchemaController();
 
@@ -112,6 +123,9 @@ void main() {
     when(mockActiveConnectionController.addListener(any)).thenReturn(null);
     when(mockActiveConnectionController.removeListener(any)).thenReturn(null);
     when(mockActiveConnectionController.hasListeners).thenReturn(false);
+    when(
+      mockActiveConnectionController.duplicateTopicTab(any),
+    ).thenReturn(null);
 
     when(mockClusterListController.addListener(any)).thenReturn(null);
     when(mockClusterListController.removeListener(any)).thenReturn(null);
@@ -642,11 +656,7 @@ void main() {
       await tester.pump();
 
       verify(
-        mockActiveConnectionController.openTopic(
-          topic: topic,
-          profile: testProfile,
-          forceNew: true,
-        ),
+        mockActiveConnectionController.duplicateTopicTab('tab-1'),
       ).called(1);
 
       // Close tab (no active operation — closes immediately)

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:kafkalyzer/l10n/app_localizations.dart';
 import 'package:kafkalyzer/src/features/search/domain/filter_field_suggestions.dart';
-import 'package:kafkalyzer/src/features/search/presentation/controllers/filter_expression_editing_controller.dart';
 import 'package:kafkalyzer/src/features/topic/models/duplicate_navigation_target.dart';
 import 'package:kafkalyzer/src/features/messages/presentation/messages_view.dart';
 import 'package:kafkalyzer/src/ui/date_format_utils.dart';
@@ -24,6 +23,7 @@ import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_ana
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_config_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/widgets/analysis/topic_analysis_view.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/widgets/config/topic_config_view.dart'
     as config_ui;
@@ -61,18 +61,13 @@ class _TopicDetailViewState extends State<TopicDetailView>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  final TextEditingController _filterController = TextEditingController();
-  final TextEditingController _filterFieldController = TextEditingController();
-  final FilterExpressionEditingController _filterExpressionController =
-      FilterExpressionEditingController();
   FilterFieldSuggestions? _filterSuggestions;
-  final TextEditingController _offsetController = TextEditingController();
-  final TextEditingController _timestampController = TextEditingController();
 
   late final ActiveConnectionController activeController;
-  late final MessageStreamController streamController;
-  late final TopicAnalysisController analysisController;
-  late final TopicFactsController factsController;
+  late MessageStreamController streamController;
+  late TopicAnalysisController analysisController;
+  late TopicFactsController factsController;
+  late TopicTabSearchController searchController;
   late final SchemaController schemaController;
   late final TimeDisplaySettings _timeDisplaySettings;
   TopicConfigController? _configController;
@@ -81,78 +76,79 @@ class _TopicDetailViewState extends State<TopicDetailView>
   LocalSchemaStateResult? _localKeyState;
   LocalSchemaStateResult? _localValueState;
 
-  TopicViewMode _viewMode = TopicViewMode.messages;
   final GlobalKey<MessagesViewState> _messagesViewKey =
       GlobalKey<MessagesViewState>();
   int _followResetToken = 0;
 
-  MultiSearchStartStrategy _startStrategy = MultiSearchStartStrategy.latest;
-  TopicScanMode _scanMode = TopicScanMode.latestN;
-
   void _openSchemaView() {
-    if (_viewMode != TopicViewMode.messages) {
-      setState(() => _viewMode = TopicViewMode.messages);
+    if (searchController.viewMode != TopicViewMode.messages) {
+      searchController.setViewMode(TopicViewMode.messages);
     }
     _messagesViewKey.currentState?.setActiveView('schema');
   }
 
   void _handleDuplicateNavigation(DuplicateNavigationTarget target) {
-    setState(() {
-      _viewMode = TopicViewMode.messages;
-      _fastTraceEnabled = false;
+    searchController.batchUpdate(() {
+      searchController.setViewMode(TopicViewMode.messages);
+      searchController.setFastTraceEnabled(false);
 
       if (target.filterOccurrences) {
         // Clear partition constraint to scan all partitions
-        _partitionController.clear();
+        searchController.partitionController.clear();
 
         // Configure search filter
         if (target.key != null && target.key!.isNotEmpty) {
-          _filterController.text = target.key!;
-          _searchScope = SearchScope.key;
-          _filterType = FilterType.exact;
+          searchController.filterController.text = target.key!;
+          searchController.setSearchScope(SearchScope.key);
+          searchController.setFilterType(FilterType.exact);
         } else {
           final preview = target.payloadPreview.trim();
-          _filterController.text = preview.length > 200
+          searchController.filterController.text = preview.length > 200
               ? preview.substring(0, 200)
               : preview;
-          _searchScope = SearchScope.value;
-          _filterType = FilterType.contains;
+          searchController.setSearchScope(SearchScope.value);
+          searchController.setFilterType(FilterType.contains);
         }
 
         // Configure scan mode to offsetEarliest starting from offset 0
-        _scanMode = TopicScanMode.offsetEarliest;
-        _startStrategy = MultiSearchStartStrategy.earliest;
-        _offsetController.text = '0';
+        searchController.setScanMode(TopicScanMode.offsetEarliest);
+        searchController.setStartStrategy(MultiSearchStartStrategy.earliest);
+        searchController.startOffsetController.text = '0';
 
         // Ensure sufficient result limit
         final defaultLimit = _defaultResultLimit();
         final currentMax =
-            int.tryParse(_maxResultsController.text) ?? defaultLimit;
+            int.tryParse(searchController.maxResultsController.text) ??
+            defaultLimit;
         final targetMax = math.max(
           currentMax,
           math.max(defaultLimit, target.count),
         );
-        _limitResults = true;
-        _maxResultsController.text = targetMax.toString();
+        searchController.setLimitResults(true);
+        searchController.maxResultsController.text = targetMax.toString();
       } else {
         // Jump to sample message coordinates
-        _partitionController.text = target.samplePartition.toString();
-        _offsetController.text = target.sampleOffset.toString();
-        _scanMode = TopicScanMode.offsetEarliest;
-        _startStrategy = MultiSearchStartStrategy.customOffset;
+        searchController.partitionController.text = target.samplePartition
+            .toString();
+        searchController.startOffsetController.text = target.sampleOffset
+            .toString();
+        searchController.setScanMode(TopicScanMode.offsetEarliest);
+        searchController.setStartStrategy(
+          MultiSearchStartStrategy.customOffset,
+        );
       }
     });
     startStreaming();
   }
 
   void _navigateToMessage(int partition, int offset) {
-    setState(() {
-      _viewMode = TopicViewMode.messages;
-      _partitionController.text = partition.toString();
-      _offsetController.text = offset.toString();
-      _scanMode = TopicScanMode.offsetEarliest;
-      _startStrategy = MultiSearchStartStrategy.customOffset;
-      _fastTraceEnabled = false;
+    searchController.batchUpdate(() {
+      searchController.setViewMode(TopicViewMode.messages);
+      searchController.partitionController.text = partition.toString();
+      searchController.startOffsetController.text = offset.toString();
+      searchController.setScanMode(TopicScanMode.offsetEarliest);
+      searchController.setStartStrategy(MultiSearchStartStrategy.customOffset);
+      searchController.setFastTraceEnabled(false);
     });
     startStreaming();
   }
@@ -167,12 +163,11 @@ class _TopicDetailViewState extends State<TopicDetailView>
       topicController?.findTopic(widget.profile, widget.topic.name) ??
       widget.topic;
 
-  @override
-  void initState() {
-    super.initState();
-    _maxResultsController.text = _defaultResultLimit().toString();
-    activeController = getIt<ActiveConnectionController>();
-    final key = widget.tabId ?? '${widget.profile.name}:${widget.topic.name}';
+  String _tabControllerKey() =>
+      widget.tabId ?? '${widget.profile.name}:${widget.topic.name}';
+
+  void _bindTabControllers() {
+    final key = _tabControllerKey();
     final viewControllers = getIt<TopicController>().viewControllers;
     streamController = viewControllers.stream(key);
     analysisController = viewControllers.analysis(key);
@@ -181,6 +176,14 @@ class _TopicDetailViewState extends State<TopicDetailView>
       widget.profile,
       widget.topic.name,
     );
+    searchController = viewControllers.search(key);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    activeController = getIt<ActiveConnectionController>();
+    _bindTabControllers();
     _timeDisplaySettings = getIt.isRegistered<TimeDisplaySettings>()
         ? getIt<TimeDisplaySettings>()
         : TimeDisplaySettings.fallback;
@@ -196,6 +199,17 @@ class _TopicDetailViewState extends State<TopicDetailView>
     topicController?.ensureConfig(widget.profile, widget.topic.name);
     activeController.addListener(_onActiveConnectionChanged);
     _maybeLoadFactsIfActive();
+  }
+
+  @override
+  void didUpdateWidget(covariant TopicDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.tabId != oldWidget.tabId ||
+        widget.topic.name != oldWidget.topic.name ||
+        widget.profile.name != oldWidget.profile.name) {
+      _bindTabControllers();
+      _maybeLoadFactsIfActive();
+    }
   }
 
   bool _isTabActive() {
@@ -347,15 +361,6 @@ class _TopicDetailViewState extends State<TopicDetailView>
   void dispose() {
     _localSchemaService?.removeListener(_onLocalSchemaChanged);
     activeController.removeListener(_onActiveConnectionChanged);
-    _filterController.dispose();
-    _filterFieldController.dispose();
-    _filterExpressionController.dispose();
-    _offsetController.dispose();
-    _timestampController.dispose();
-    _maxResultsController.dispose();
-    _partitionController.dispose();
-    _endOffsetController.dispose();
-    _endTimestampController.dispose();
     _configController?.dispose();
     super.dispose();
   }
@@ -375,21 +380,6 @@ class _TopicDetailViewState extends State<TopicDetailView>
     return controller;
   }
 
-  // State
-  FilterType _filterType = FilterType.contains;
-  SearchScope _searchScope = SearchScope.both;
-  bool _fastTraceEnabled = false;
-  final TextEditingController _partitionController = TextEditingController();
-
-  MultiSearchEndStrategy _endStrategy = MultiSearchEndStrategy.latest;
-  final TextEditingController _endOffsetController = TextEditingController();
-  final TextEditingController _endTimestampController = TextEditingController();
-
-  bool _limitResults = true;
-  final TextEditingController _maxResultsController = TextEditingController(
-    text: "200",
-  );
-
   int? _convertToTimestamp(String text) {
     if (text.isEmpty) return null;
     final date = DateFormatUtils.parseDateTime(context, text);
@@ -404,11 +394,13 @@ class _TopicDetailViewState extends State<TopicDetailView>
       animation: Listenable.merge([
         activeController,
         streamController,
+        searchController,
         ?topicController,
       ]),
       builder: (context, child) {
         final messages = streamController.messages;
         final colorScheme = Theme.of(context).colorScheme;
+        final viewMode = searchController.viewMode;
 
         return Column(
           children: [
@@ -431,11 +423,11 @@ class _TopicDetailViewState extends State<TopicDetailView>
                   profile: widget.profile,
                   topicController: topicController,
                   factsController: factsController,
-                  viewMode: _viewMode,
-                  onViewModeChanged: (mode) => setState(() => _viewMode = mode),
+                  viewMode: viewMode,
+                  onViewModeChanged: searchController.setViewMode,
                   onSelectConfig: () {
                     _ensureConfigController();
-                    setState(() => _viewMode = TopicViewMode.config);
+                    searchController.setViewMode(TopicViewMode.config);
                   },
                   onClose: () {
                     final isRunning =
@@ -483,42 +475,39 @@ class _TopicDetailViewState extends State<TopicDetailView>
                 ),
               ),
             ),
-            if (_viewMode == TopicViewMode.messages) ...[
+            if (viewMode == TopicViewMode.messages) ...[
               TopicSearchBar(
-                scanMode: _scanMode,
-                onScanModeChanged: (mode) => setState(() => _scanMode = mode),
-                quickFilterController: _filterController,
-                fieldController: _filterFieldController,
-                filterType: _filterType,
-                onFilterTypeChanged: (type) =>
-                    setState(() => _filterType = type),
-                searchScope: _searchScope,
-                onSearchScopeChanged: (scope) =>
-                    setState(() => _searchScope = scope),
-                limitResults: _limitResults,
-                onLimitResultsChanged: (limit) =>
-                    setState(() => _limitResults = limit),
-                maxResultsController: _maxResultsController,
-                partitionController: _partitionController,
-                fastTraceEnabled: _fastTraceEnabled,
-                onFastTraceEnabledChanged: (val) =>
-                    setState(() => _fastTraceEnabled = val),
+                scanMode: searchController.scanMode,
+                onScanModeChanged: searchController.setScanMode,
+                quickFilterController: searchController.filterController,
+                fieldController: searchController.fieldController,
+                filterType: searchController.filterType,
+                onFilterTypeChanged: searchController.setFilterType,
+                searchScope: searchController.searchScope,
+                onSearchScopeChanged: searchController.setSearchScope,
+                limitResults: searchController.limitResults,
+                onLimitResultsChanged: searchController.setLimitResults,
+                maxResultsController: searchController.maxResultsController,
+                partitionController: searchController.partitionController,
+                fastTraceEnabled: searchController.fastTraceEnabled,
+                onFastTraceEnabledChanged: searchController.setFastTraceEnabled,
                 partitionCount: _currentTopic.metadataKnown
                     ? _currentTopic.partitionCount
                     : null,
-                startStrategy: _startStrategy,
-                onStartStrategyChanged: (strategy) =>
-                    setState(() => _startStrategy = strategy),
-                startOffsetController: _offsetController,
-                startTimestampController: _timestampController,
-                endStrategy: _endStrategy,
-                onEndStrategyChanged: (strategy) =>
-                    setState(() => _endStrategy = strategy),
-                endOffsetController: _endOffsetController,
-                endTimestampController: _endTimestampController,
+                startStrategy: searchController.startStrategy,
+                onStartStrategyChanged: searchController.setStartStrategy,
+                startOffsetController: searchController.startOffsetController,
+                startTimestampController:
+                    searchController.startTimestampController,
+                endStrategy: searchController.endStrategy,
+                onEndStrategyChanged: searchController.setEndStrategy,
+                endOffsetController: searchController.endOffsetController,
+                endTimestampController: searchController.endTimestampController,
                 onStart: startStreaming,
-                filterExpressionController: _filterExpressionController,
+                filterExpressionController:
+                    searchController.filterExpressionController,
                 filterSuggestions: _filterSuggestions,
+                isActive: _isTabActive(),
                 schemaFieldsFetcher: () => schemaController.fetchSchemaFields(
                   widget.profile,
                   widget.topic.name,
@@ -535,6 +524,11 @@ class _TopicDetailViewState extends State<TopicDetailView>
                   profile: widget.profile,
                   showFollowControl: true,
                   followResetToken: _followResetToken,
+                  initialSearchPhrase: searchController.inMemorySearchPhrase,
+                  onSearchPhraseChanged:
+                      searchController.setInMemorySearchPhrase,
+                  initialShowNonMatches: searchController.showNonMatches,
+                  onShowNonMatchesChanged: searchController.setShowNonMatches,
                   schemaViewBuilderWithPin:
                       (context, searchPhrase, onPinToColumn) {
                         return TopicSchemaInspectorView(
@@ -544,9 +538,8 @@ class _TopicDetailViewState extends State<TopicDetailView>
                           controller: schemaController,
                           onPinToColumn: onPinToColumn,
                           onFilterByField: (field) {
-                            setState(() {
-                              _filterFieldController.text = field;
-                            });
+                            searchController.fieldController.text = field;
+                            setState(() {});
                           },
                         );
                       },
@@ -573,7 +566,7 @@ class _TopicDetailViewState extends State<TopicDetailView>
                   },
                 ),
               ),
-            ] else if (_viewMode == TopicViewMode.analysis) ...[
+            ] else if (viewMode == TopicViewMode.analysis) ...[
               Expanded(
                 child: TopicAnalysisView(
                   topic: widget.topic,
@@ -606,9 +599,7 @@ class _TopicDetailViewState extends State<TopicDetailView>
         onOpenAnalysis: () {
           Navigator.of(dialogContext).pop();
           if (mounted) {
-            setState(() {
-              _viewMode = TopicViewMode.analysis;
-            });
+            searchController.setViewMode(TopicViewMode.analysis);
           }
         },
       ),
@@ -622,56 +613,67 @@ class _TopicDetailViewState extends State<TopicDetailView>
     int? startOffset;
     int? startTimestamp;
 
-    if (_startStrategy == MultiSearchStartStrategy.customOffset) {
-      startOffset = int.tryParse(_offsetController.text);
-    } else if (_startStrategy == MultiSearchStartStrategy.customTimestamp) {
+    if (searchController.startStrategy ==
+        MultiSearchStartStrategy.customOffset) {
+      startOffset = int.tryParse(searchController.startOffsetController.text);
+    } else if (searchController.startStrategy ==
+        MultiSearchStartStrategy.customTimestamp) {
       final date = DateFormatUtils.parseDateTime(
         context,
-        _timestampController.text,
+        searchController.startTimestampController.text,
       );
       if (date != null) {
         startTimestamp = date.millisecondsSinceEpoch;
       } else {
-        startTimestamp = int.tryParse(_timestampController.text);
+        startTimestamp = int.tryParse(
+          searchController.startTimestampController.text,
+        );
       }
-    } else if (_startStrategy == MultiSearchStartStrategy.earliest) {
+    } else if (searchController.startStrategy ==
+        MultiSearchStartStrategy.earliest) {
       startOffset = 0;
     }
 
     int? endOffset;
     int? endTimestamp;
 
-    if (_endStrategy == MultiSearchEndStrategy.customOffset) {
-      endOffset = int.tryParse(_endOffsetController.text);
-    } else if (_endStrategy == MultiSearchEndStrategy.customTimestamp) {
-      endTimestamp = _convertToTimestamp(_endTimestampController.text);
+    if (searchController.endStrategy == MultiSearchEndStrategy.customOffset) {
+      endOffset = int.tryParse(searchController.endOffsetController.text);
+    } else if (searchController.endStrategy ==
+        MultiSearchEndStrategy.customTimestamp) {
+      endTimestamp = _convertToTimestamp(
+        searchController.endTimestampController.text,
+      );
     }
 
-    final parsedTerms = splitFilterTerms(_filterController.text);
-    final exprText = _filterExpressionController.text.trim();
+    final parsedTerms = splitFilterTerms(
+      searchController.filterController.text,
+    );
+    final exprText = searchController.filterExpressionController.text.trim();
     streamController.startStreaming(
       widget.profile,
       widget.topic.name,
       filterTerms: parsedTerms.isNotEmpty ? parsedTerms : null,
-      filterField: _filterFieldController.text.isNotEmpty
-          ? _filterFieldController.text
+      filterField: searchController.fieldController.text.isNotEmpty
+          ? searchController.fieldController.text
           : null,
-      filterType: _filterType,
-      searchScope: _searchScope,
+      filterType: searchController.filterType,
+      searchScope: searchController.searchScope,
       filterExpression: exprText.isNotEmpty ? exprText : null,
-      fastTraceEnabled: _fastTraceEnabled,
+      fastTraceEnabled: searchController.fastTraceEnabled,
       startOffset: startOffset,
       startTimestamp: startTimestamp,
-      startPartition: _fastTraceEnabled
+      startPartition: searchController.fastTraceEnabled
           ? null
-          : int.tryParse(_partitionController.text),
-      maxResults: _limitResults
-          ? int.tryParse(_maxResultsController.text)
+          : int.tryParse(searchController.partitionController.text),
+      maxResults: searchController.limitResults
+          ? int.tryParse(searchController.maxResultsController.text)
           : null,
       endOffset: endOffset,
       endTimestamp: endTimestamp,
-      runForever: _endStrategy == MultiSearchEndStrategy.live,
-      startFromTail: _startStrategy == MultiSearchStartStrategy.latest,
+      runForever: searchController.endStrategy == MultiSearchEndStrategy.live,
+      startFromTail:
+          searchController.startStrategy == MultiSearchStartStrategy.latest,
     );
   }
 }

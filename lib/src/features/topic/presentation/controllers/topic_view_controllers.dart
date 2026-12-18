@@ -2,6 +2,7 @@ import 'package:kafkalyzer/src/dependency_injection.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/services/settings_service.dart';
 
@@ -16,6 +17,7 @@ class TopicViewControllerRegistry {
   final Map<String, MessageStreamController> _stream = {};
   final Map<String, TopicAnalysisController> _analysis = {};
   final Map<String, TopicFactsController> _facts = {};
+  final Map<String, TopicTabSearchController> _search = {};
 
   static String topicKey(String topicName, String clusterName) =>
       '$clusterName:$topicName';
@@ -55,6 +57,24 @@ class TopicViewControllerRegistry {
     );
   }
 
+  TopicTabSearchController search(
+    String tabKeyOrTopicName, [
+    String? clusterName,
+  ]) {
+    final key = clusterName == null
+        ? tabKeyOrTopicName
+        : topicKey(tabKeyOrTopicName, clusterName);
+    return _search.putIfAbsent(key, TopicTabSearchController.new);
+  }
+
+  /// Copies the fetch search and filter configuration from [sourceTabKey] into
+  /// [targetTabKey] when [sourceTabKey] has search state.
+  void copySearchState(String sourceTabKey, String targetTabKey) {
+    final source = _search[sourceTabKey];
+    if (source == null) return;
+    search(targetTabKey).copySearchConfigFrom(source);
+  }
+
   /// Starts a stream with the user's default result limit, from the tail.
   void streamWithDefaults(
     String tabKey,
@@ -64,6 +84,7 @@ class TopicViewControllerRegistry {
     final defaultLimit = getIt.isRegistered<SettingsService>()
         ? getIt<SettingsService>().defaultResultLimit.value
         : SettingsService.defaultResultLimitSetting.defaultValue;
+    _search[tabKey]?.resetToDefaults(defaultResultLimit: defaultLimit);
     stream(tabKey).startStreaming(
       profile,
       topicName,
@@ -88,6 +109,7 @@ class TopicViewControllerRegistry {
       _stream.remove(key)?.dispose();
       _analysis.remove(key)?.dispose();
       _facts.remove(key)?.dispose();
+      _search.remove(key)?.dispose();
     }
   }
 
@@ -95,6 +117,11 @@ class TopicViewControllerRegistry {
       release([topicKey(topicName, clusterName)]);
 
   void releaseAll() {
-    release([..._stream.keys, ..._analysis.keys, ..._facts.keys]);
+    release([
+      ..._stream.keys,
+      ..._analysis.keys,
+      ..._facts.keys,
+      ..._search.keys,
+    ]);
   }
 }

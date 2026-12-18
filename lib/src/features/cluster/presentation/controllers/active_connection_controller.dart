@@ -12,6 +12,8 @@ import 'package:kafkalyzer/src/services/topic_store.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart';
 
 class OpenTopicRecord {
+  static int _nextSequence = 0;
+
   final String id;
   final TopicMetadata topic;
   final ClusterProfile profile;
@@ -19,7 +21,7 @@ class OpenTopicRecord {
   OpenTopicRecord(this.topic, this.profile, {String? id})
     : id =
           id ??
-          '${profile.name}:${topic.name}:${DateTime.now().microsecondsSinceEpoch}';
+          '${profile.name}:${topic.name}:${DateTime.now().microsecondsSinceEpoch}:${_nextSequence++}';
 
   @override
   bool operator ==(Object other) =>
@@ -116,6 +118,26 @@ class ActiveConnectionController extends ChangeNotifier {
     _lastActiveTopicByCluster[p.name] = newRecord.topic.name;
     notifyListeners();
     _saveSessionTabs(p.name);
+    return newRecord;
+  }
+
+  /// Opens a new independent tab for the same topic and cluster as
+  /// [sourceTabId], copying its fetch search and filter configuration before
+  /// notifying listeners so the new tab mounts pre-populated.
+  OpenTopicRecord? duplicateTopicTab(String sourceTabId) {
+    final source = _openTopics.cast<OpenTopicRecord?>().firstWhere(
+      (t) => t?.id == sourceTabId,
+      orElse: () => null,
+    );
+    if (source == null) return null;
+
+    final newRecord = OpenTopicRecord(source.topic, source.profile);
+    _topics.copyTopicSearchState(source.id, newRecord.id);
+    _openTopics.add(newRecord);
+    _activeTopic = newRecord;
+    _lastActiveTopicByCluster[source.profile.name] = newRecord.topic.name;
+    notifyListeners();
+    _saveSessionTabs(source.profile.name);
     return newRecord;
   }
 
