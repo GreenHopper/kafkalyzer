@@ -440,6 +440,29 @@ void main() {
     },
   );
 
+  testWidgets('an error reported while drawing is shown after the frame', (
+    tester,
+  ) async {
+    final reporter = ErrorReporter();
+    addTearDown(reporter.dispose);
+    GetIt.I.registerSingleton<ErrorReporter>(reporter);
+    Widget app({required bool isFailing}) => MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: CustomPaint(
+        foregroundPainter: isFailing ? _ReportingPainter(reporter) : null,
+        child: const MainLayout(),
+      ),
+    );
+    await tester.pumpWidget(app(isFailing: false));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(app(isFailing: true));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('An unexpected error occurred.'), findsOneWidget);
+  });
+
   testWidgets('F1 opens ShortcutOverviewDialog once and Escape closes it', (
     tester,
   ) async {
@@ -641,4 +664,18 @@ void main() {
     );
     expect(find.text('Update'), findsOneWidget);
   });
+}
+
+/// Reports an error during paint, as an overflowing layout does.
+class _ReportingPainter extends CustomPainter {
+  final ErrorReporter reporter;
+
+  _ReportingPainter(this.reporter);
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      reporter.reportUncaught(StateError('overflow'), null);
+
+  @override
+  bool shouldRepaint(_ReportingPainter oldDelegate) => false;
 }

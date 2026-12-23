@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kafkalyzer/src/ui/rebuild_on_font_change.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart';
 import 'package:kafkalyzer/src/ui/highlight_text_utils.dart';
 import 'package:kafkalyzer/src/ui/text_preview_utils.dart';
@@ -29,48 +30,50 @@ class TimelineMessageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Card(
-      elevation: isSelected ? 2 : 0,
-      color: isSelected
-          ? colorScheme.primaryContainer.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark
-                  ? 0.45
-                  : 0.65,
-            )
-          : null,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: isSelected
-              ? colorScheme.primary
-              : Theme.of(context).dividerColor,
-          width: isSelected ? 2.5 : 1.0,
+    return RebuildOnFontChange(
+      child: Card(
+        elevation: isSelected ? 2 : 0,
+        color: isSelected
+            ? colorScheme.primaryContainer.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.45
+                    : 0.65,
+              )
+            : null,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(
+            color: isSelected
+                ? colorScheme.primary
+                : Theme.of(context).dividerColor,
+            width: isSelected ? 2.5 : 1.0,
+          ),
+          borderRadius: BorderRadius.circular(8),
         ),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      margin: EdgeInsets.zero,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (extractedValues != null && extractedValues!.isNotEmpty)
-                _buildExtractedValues(context),
-              if (message.key != null) ...[
-                _buildKey(context),
-                if (customContent != null || showPayloadPreview)
-                  const SizedBox(height: 8),
+        margin: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (extractedValues != null && extractedValues!.isNotEmpty)
+                  _buildExtractedValues(context),
+                if (message.key != null) ...[
+                  _buildKey(context),
+                  if (customContent != null || showPayloadPreview)
+                    const SizedBox(height: 8),
+                ],
+                if (customContent != null)
+                  customContent!
+                else if (showPayloadPreview)
+                  if (message.payload == null)
+                    const TombstoneWidget()
+                  else
+                    _buildPayloadPreview(context),
               ],
-              if (customContent != null)
-                customContent!
-              else if (showPayloadPreview)
-                if (message.payload == null)
-                  const TombstoneWidget()
-                else
-                  _buildPayloadPreview(context),
-            ],
+            ),
           ),
         ),
       ),
