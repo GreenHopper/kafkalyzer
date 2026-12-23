@@ -119,7 +119,7 @@ The system SHALL analyze message keys to identify top recurring keys, the count 
 - **AND** the null key count SHALL equal the scanned message count
 ### Requirement: Value Structure and Field Frequency Analysis
 
-The system SHALL analyze message values to identify payload content types (JSON, Avro, Text, Binary) and, for structured JSON and Avro payloads, compute field presence frequencies, distinct value counts, and the Top 10 most frequent values per field. Fields nested in objects, records and maps SHALL be reported under their field path in the canonical field-path syntax, and a field whose distinct-value tracking reached its limit SHALL be marked so its value counts are shown as approximate.
+The system SHALL identify payload content types (JSON, Avro, Text, Binary) and, for structured JSON and Avro payloads, compute field presence frequencies, distinct value counts, and the Top 10 values per field, including direct scalar elements of array fields counted once per message. Fields nested in objects, records and maps SHALL be reported under their canonical field path, and a field whose distinct-value tracking reached its limit SHALL be marked as approximate.
 
 #### Scenario: Analyzing structured JSON payloads
 
@@ -146,19 +146,42 @@ The system SHALL analyze message values to identify payload content types (JSON,
 
 #### Scenario: Arrays are not descended
 
-- **WHEN** a field holds an array
+- **WHEN** a field holds an array, including an array of objects or nested arrays
 - **THEN** the field SHALL be counted for presence
 - **AND** the array elements SHALL NOT be reported as separate field paths
 
+#### Scenario: Array field with scalar values
+
+- **WHEN** two messages carry `{"milestonesDetails":{"invalidityCodes":["MISSING_LOADING_DATE","MISSING_ADDRESS_GPS_COORDINATE"]}}` and one message carries `{"milestonesDetails":{"invalidityCodes":["MISSING_LOADING_DATE"]}}`
+- **THEN** the field `milestonesDetails.invalidityCodes` SHALL have a field occurrence count of 3
+- **AND** its Top 10 values SHALL rank `MISSING_LOADING_DATE` with count 3 (100.0%) and `MISSING_ADDRESS_GPS_COORDINATE` with count 2 (66.7%)
+
+#### Scenario: Duplicate scalar values within one array counted once per message
+
+- **WHEN** a single message carries `{"invalidityCodes":["CODE_A","CODE_A","CODE_B"]}`
+- **THEN** `CODE_A` SHALL be counted once (100.0% of messages carrying `invalidityCodes`) and `CODE_B` SHALL be counted once (100.0%)
+
+#### Scenario: Empty arrays do not add Top 10 entries
+
+- **WHEN** 8 messages carry `{"invalidityCodes":[]}` and 2 messages carry `{"invalidityCodes":["INVALID_MILESTONES"]}`
+- **THEN** the field `invalidityCodes` SHALL have a field occurrence count of 10
+- **AND** its Top 10 values SHALL contain `INVALID_MILESTONES` with count 2 (20.0%) and SHALL NOT contain an entry for `[]`
+
+#### Scenario: Non-scalar array elements are ignored for value ranking
+
+- **WHEN** a field holds an array of objects or nested arrays, or mixes scalar and non-scalar elements such as `["CODE_A",{"id":1},["nested"]]`
+- **THEN** only the direct scalar elements (`string`, `number`, `boolean`, `null`) SHALL be tallied in the field's Top 10 values
+- **AND** a field whose array elements are all objects or nested arrays SHALL record no Top 10 values
+
 #### Scenario: Approximate value counts
 
-- **WHEN** a field shows more distinct values than the analysis tracks per field
+- **WHEN** a field, including an array field, shows more distinct values than the analysis tracks per field
 - **THEN** the field SHALL be marked as capped in the report
 - **AND** the field value explorer SHALL label that field's value counts as approximate
 
 #### Scenario: Long string values
 
-- **WHEN** a string field value is longer than 80 characters, including values with multi-byte characters
+- **WHEN** a string field value or a string element inside an array field is longer than 80 characters, including values with multi-byte characters
 - **THEN** the value SHALL be shortened for display at a character boundary and marked as shortened without failing the analysis
 
 #### Scenario: Exploring field values interactively
