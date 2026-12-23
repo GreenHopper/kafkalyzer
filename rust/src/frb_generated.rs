@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2106193375;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1997737991;
 
 // Section: executor
 
@@ -2091,6 +2091,51 @@ fn wire__crate__api__json_path__serialize_cluster_profile_impl(
         },
     )
 }
+fn wire__crate__api__kafka_metadata__stream_consumer_group_lags_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stream_consumer_group_lags",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_request =
+                <crate::api::kafka_metadata::ConsumerGroupLagStreamRequest>::sse_decode(
+                    &mut deserializer,
+                );
+            let api_sink = <StreamSink<
+                Vec<crate::api::kafka_types::ConsumerGroupLag>,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::kafka_metadata::stream_consumer_group_lags(
+                            api_request,
+                            api_sink,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__headless_profiles__sync_shared_profiles_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2444,6 +2489,19 @@ impl SseDecode
 impl SseDecode
     for StreamSink<
         crate::api::kafka_consumer::KafkaMessage,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<
+        Vec<crate::api::kafka_types::ConsumerGroupLag>,
         flutter_rust_bridge::for_generated::SseCodec,
     >
 {
@@ -2868,6 +2926,22 @@ impl SseDecode for crate::api::kafka_types::ConsumerGroupLag {
             unassigned_partitions: var_unassignedPartitions,
             lag_error: var_lagError,
             ownership_known: var_ownershipKnown,
+        };
+    }
+}
+
+impl SseDecode for crate::api::kafka_metadata::ConsumerGroupLagStreamRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_profile = <crate::api::kafka_types::ClusterProfile>::sse_decode(deserializer);
+        let mut var_groupIds = <Vec<String>>::sse_decode(deserializer);
+        let mut var_maxConcurrency = <u32>::sse_decode(deserializer);
+        let mut var_chunkSize = <Option<u32>>::sse_decode(deserializer);
+        return crate::api::kafka_metadata::ConsumerGroupLagStreamRequest {
+            profile: var_profile,
+            group_ids: var_groupIds,
+            max_concurrency: var_maxConcurrency,
+            chunk_size: var_chunkSize,
         };
     }
 }
@@ -6287,38 +6361,44 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        55 => wire__crate__api__headless_profiles__sync_shared_profiles_impl(
+        55 => wire__crate__api__kafka_metadata__stream_consumer_group_lags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => wire__crate__api__kafka_types__tls_verification_default_impl(
+        56 => wire__crate__api__headless_profiles__sync_shared_profiles_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        57 => wire__crate__api__kafka_utils__to_positive_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__kafka_types__topic_analysis_options_default_impl(
+        57 => wire__crate__api__kafka_types__tls_verification_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        59 => wire__crate__api__local_schema__topic_local_schemas_dto_default_impl(
+        58 => wire__crate__api__kafka_utils__to_positive_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__kafka_types__topic_analysis_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        61 => wire__crate__api__kafka_metadata__validate_connection_impl(
+        60 => wire__crate__api__local_schema__topic_local_schemas_dto_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => wire__crate__api__json_path__validate_filter_patterns_impl(
+        62 => wire__crate__api__kafka_metadata__validate_connection_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        64 => wire__crate__api__json_path__validate_filter_patterns_impl(
             port,
             ptr,
             rust_vec_len,
@@ -6354,12 +6434,12 @@ fn pde_ffi_dispatcher_sync_impl(
         46 => {
             wire__crate__api__filter_expr__parse_filter_expression_impl(ptr, rust_vec_len, data_len)
         }
-        60 => wire__crate__api__profile_tools__validate_bootstrap_servers_impl(
+        61 => wire__crate__api__profile_tools__validate_bootstrap_servers_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => wire__crate__api__profile_tools__validate_extra_properties_impl(
+        63 => wire__crate__api__profile_tools__validate_extra_properties_impl(
             ptr,
             rust_vec_len,
             data_len,
@@ -6846,6 +6926,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::kafka_types::ConsumerGroupLag
     for crate::api::kafka_types::ConsumerGroupLag
 {
     fn into_into_dart(self) -> crate::api::kafka_types::ConsumerGroupLag {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::kafka_metadata::ConsumerGroupLagStreamRequest {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.profile.into_into_dart().into_dart(),
+            self.group_ids.into_into_dart().into_dart(),
+            self.max_concurrency.into_into_dart().into_dart(),
+            self.chunk_size.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::kafka_metadata::ConsumerGroupLagStreamRequest
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::kafka_metadata::ConsumerGroupLagStreamRequest>
+    for crate::api::kafka_metadata::ConsumerGroupLagStreamRequest
+{
+    fn into_into_dart(self) -> crate::api::kafka_metadata::ConsumerGroupLagStreamRequest {
         self
     }
 }
@@ -9539,6 +9642,18 @@ impl SseEncode
 
 impl SseEncode
     for StreamSink<
+        Vec<crate::api::kafka_types::ConsumerGroupLag>,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<
         crate::api::diagnostics::RustLogRecord,
         flutter_rust_bridge::for_generated::SseCodec,
     >
@@ -9858,6 +9973,16 @@ impl SseEncode for crate::api::kafka_types::ConsumerGroupLag {
         );
         <Option<String>>::sse_encode(self.lag_error, serializer);
         <bool>::sse_encode(self.ownership_known, serializer);
+    }
+}
+
+impl SseEncode for crate::api::kafka_metadata::ConsumerGroupLagStreamRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::kafka_types::ClusterProfile>::sse_encode(self.profile, serializer);
+        <Vec<String>>::sse_encode(self.group_ids, serializer);
+        <u32>::sse_encode(self.max_concurrency, serializer);
+        <Option<u32>>::sse_encode(self.chunk_size, serializer);
     }
 }
 

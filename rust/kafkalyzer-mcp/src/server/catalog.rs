@@ -72,6 +72,16 @@ input!(ListTopicsInput {
 input!(ListGroupsInput {
     #[serde(default)]
     pub cluster: Option<String>,
+    /// Case-insensitive substring filter on group ID.
+    #[serde(default)]
+    pub name_filter: Option<String>,
+    /// Case-insensitive exact filter on group state (e.g. Stable, Empty, Dead).
+    #[serde(default)]
+    pub state_filter: Option<String>,
+    /// Number of matching sorted groups to skip for pagination.
+    #[serde(default)]
+    pub offset: Option<usize>,
+    /// Optional maximum number of groups to return (no 500 ceiling; bounded by 1 MB result cap).
     #[serde(default)]
     pub max_list_entries: Option<usize>,
 });
@@ -80,6 +90,12 @@ input!(GetLagInput {
     #[serde(default)]
     pub cluster: Option<String>,
     pub group_id: String,
+    /// Case-insensitive substring filter on topic name.
+    #[serde(default)]
+    pub topic_filter: Option<String>,
+    /// When true, omits caught-up (lag == 0) and no-commit partitions while retaining lagging and unknown partitions.
+    #[serde(default)]
+    pub only_lagging: Option<bool>,
 });
 
 input!(CalculatePartitionInput {
@@ -203,11 +219,11 @@ pub fn registered_tools() -> Vec<Tool> {
         ),
         tool::<ListGroupsInput>(
             "kafka_list_consumer_groups",
-            "Lists consumer groups on the cluster.",
+            "Lists consumer groups sorted by group_id with optional name_filter, state_filter, offset, and max_list_entries (no 500-entry ceiling; bounded by the 1 MB complete-result cap).",
         ),
         tool::<GetLagInput>(
             "kafka_get_consumer_lag",
-            "Returns per-partition lag for one consumer group.",
+            "Returns per-partition lag for one consumer group, optionally narrowed by topic_filter and only_lagging (bounded by the 1 MB complete-result cap).",
         ),
         tool::<CalculatePartitionInput>(
             "kafka_calculate_partition",
@@ -346,5 +362,39 @@ mod tests {
         let blurb = limits_blurb();
         assert!(blurb.contains(&DEFAULT_MAX_MESSAGES.to_string()));
         assert!(blurb.contains(&CEILING_MAX_MESSAGES.to_string()));
+    }
+
+    #[test]
+    fn consumer_group_and_lag_schemas_expose_filter_and_paging_params() {
+        let tools = registered_tools();
+        let list_groups = tools
+            .iter()
+            .find(|t| t.name == "kafka_list_consumer_groups")
+            .unwrap();
+        let list_props = collect_property_names(list_groups.input_schema.as_ref());
+        for expected in [
+            "cluster",
+            "name_filter",
+            "state_filter",
+            "offset",
+            "max_list_entries",
+        ] {
+            assert!(
+                list_props.iter().any(|p| p == expected),
+                "kafka_list_consumer_groups missing property {expected}: {list_props:?}"
+            );
+        }
+
+        let get_lag = tools
+            .iter()
+            .find(|t| t.name == "kafka_get_consumer_lag")
+            .unwrap();
+        let lag_props = collect_property_names(get_lag.input_schema.as_ref());
+        for expected in ["cluster", "group_id", "topic_filter", "only_lagging"] {
+            assert!(
+                lag_props.iter().any(|p| p == expected),
+                "kafka_get_consumer_lag missing property {expected}: {lag_props:?}"
+            );
+        }
     }
 }

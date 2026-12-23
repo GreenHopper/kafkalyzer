@@ -1219,6 +1219,21 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
           as _i18.Future<String>);
 
   @override
+  _i18.Stream<List<_i2.ConsumerGroupLag>>
+  crateApiKafkaMetadataStreamConsumerGroupLags({
+    required _i9.ConsumerGroupLagStreamRequest? request,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #crateApiKafkaMetadataStreamConsumerGroupLags,
+              [],
+              {#request: request},
+            ),
+            returnValue: _i18.Stream<List<_i2.ConsumerGroupLag>>.empty(),
+          )
+          as _i18.Stream<List<_i2.ConsumerGroupLag>>);
+
+  @override
   _i18.Future<_i11.SharedProfilesSyncResult>
   crateApiHeadlessProfilesSyncSharedProfiles({
     required _i11.SharedProfilesSyncRequest? request,

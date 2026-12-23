@@ -19,11 +19,13 @@ mod test_connection;
 pub use analyze_topic::{kafka_analyze_topic, AnalyzeLimitFrom, AnalyzeTopicOutput};
 pub use calculate_partition::{kafka_calculate_partition, CalculatePartitionOutput};
 pub use consume_messages::{kafka_consume_messages, ConsumeMessagesOutput};
-pub use get_consumer_lag::{kafka_get_consumer_lag, GetConsumerLagOutput};
+pub use get_consumer_lag::{kafka_get_consumer_lag, GetConsumerLagOutput, GetConsumerLagRequest};
 pub use get_schema::{kafka_get_schema, GetSchemaOutput};
 pub use inspect_lagging_message::{kafka_inspect_lagging_message, InspectLaggingMessageOutput};
 pub use list_clusters::{kafka_list_clusters, ClusterInfo, ListClustersOutput};
-pub use list_consumer_groups::{kafka_list_consumer_groups, ListConsumerGroupsOutput};
+pub use list_consumer_groups::{
+    kafka_list_consumer_groups, ListConsumerGroupsOutput, ListConsumerGroupsRequest,
+};
 pub use list_schemas::{kafka_list_schemas, ListSchemasOutput};
 pub use list_topics::{kafka_list_topics, ListTopicsOutput};
 pub use messages::{parse_position, ConsumePosition};

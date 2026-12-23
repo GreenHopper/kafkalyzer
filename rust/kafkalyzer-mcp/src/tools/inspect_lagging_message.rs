@@ -7,7 +7,7 @@ use kafkalyzer_core::kafka_types::{
 };
 use kafkalyzer_kafka::bounded::{collect_messages, CollectBounds, CollectedMessages};
 use kafkalyzer_kafka::kafka_consumer::{ConsumeCriteria, ScanBounds};
-use kafkalyzer_kafka::kafka_metadata::fetch_consumer_group_lag;
+use kafkalyzer_kafka::kafka_metadata::fetch_consumer_group_lag_cancellable;
 use serde::Serialize;
 
 use super::get_consumer_lag::LagStatusOut;
@@ -48,7 +48,10 @@ pub fn kafka_inspect_lagging_message(
         topic,
         partition,
         include_internal,
-        |profile, gid| fetch_consumer_group_lag(profile, gid).map_err(|e| e.to_string()),
+        |profile, gid| {
+            fetch_consumer_group_lag_cancellable(profile, gid, &ctx.cancel)
+                .map_err(|e| e.to_string())
+        },
         |profile, t, criteria, bounds, collect, max_text, cancel| {
             collect_messages(profile, t, criteria, bounds, collect, max_text, cancel)
                 .map_err(|e| e.to_string())

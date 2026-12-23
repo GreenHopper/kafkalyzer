@@ -64,6 +64,10 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  RustStreamSink<List<ConsumerGroupLag>>
+  dco_decode_StreamSink_list_consumer_group_lag_Sse(dynamic raw);
+
+  @protected
   RustStreamSink<RustLogRecord> dco_decode_StreamSink_rust_log_record_Sse(
     dynamic raw,
   );
@@ -123,6 +127,10 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ConsumeRequest dco_decode_box_autoadd_consume_request(dynamic raw);
+
+  @protected
+  ConsumerGroupLagStreamRequest
+  dco_decode_box_autoadd_consumer_group_lag_stream_request(dynamic raw);
 
   @protected
   DiagnosisHint dco_decode_box_autoadd_diagnosis_hint(dynamic raw);
@@ -271,6 +279,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ConsumerGroupLag dco_decode_consumer_group_lag(dynamic raw);
+
+  @protected
+  ConsumerGroupLagStreamRequest dco_decode_consumer_group_lag_stream_request(
+    dynamic raw,
+  );
 
   @protected
   ConsumerGroupMember dco_decode_consumer_group_member(dynamic raw);
@@ -989,6 +1002,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  RustStreamSink<List<ConsumerGroupLag>>
+  sse_decode_StreamSink_list_consumer_group_lag_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<RustLogRecord> sse_decode_StreamSink_rust_log_record_Sse(
     SseDeserializer deserializer,
   );
@@ -1066,6 +1085,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ConsumeRequest sse_decode_box_autoadd_consume_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ConsumerGroupLagStreamRequest
+  sse_decode_box_autoadd_consumer_group_lag_stream_request(
     SseDeserializer deserializer,
   );
 
@@ -1258,6 +1283,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ConsumerGroupLag sse_decode_consumer_group_lag(SseDeserializer deserializer);
+
+  @protected
+  ConsumerGroupLagStreamRequest sse_decode_consumer_group_lag_stream_request(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ConsumerGroupMember sse_decode_consumer_group_member(
@@ -2167,6 +2197,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_StreamSink_list_consumer_group_lag_Sse(
+    RustStreamSink<List<ConsumerGroupLag>> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_rust_log_record_Sse(
     RustStreamSink<RustLogRecord> self,
     SseSerializer serializer,
@@ -2256,6 +2292,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_box_autoadd_consume_request(
     ConsumeRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_consumer_group_lag_stream_request(
+    ConsumerGroupLagStreamRequest self,
     SseSerializer serializer,
   );
 
@@ -2496,6 +2538,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_consumer_group_lag(
     ConsumerGroupLag self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_consumer_group_lag_stream_request(
+    ConsumerGroupLagStreamRequest self,
     SseSerializer serializer,
   );
 

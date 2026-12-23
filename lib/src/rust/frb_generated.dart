@@ -87,7 +87,7 @@ class KafkalyzerRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2106193375;
+  int get rustContentHash => -1997737991;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -335,6 +335,10 @@ abstract class KafkalyzerRustLibApi extends BaseApi {
 
   Future<String> crateApiJsonPathSerializeClusterProfile({
     required ClusterProfile profile,
+  });
+
+  Stream<List<ConsumerGroupLag>> crateApiKafkaMetadataStreamConsumerGroupLags({
+    required ConsumerGroupLagStreamRequest request,
   });
 
   Future<SharedProfilesSyncResult> crateApiHeadlessProfilesSyncSharedProfiles({
@@ -2191,6 +2195,47 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       );
 
   @override
+  Stream<List<ConsumerGroupLag>> crateApiKafkaMetadataStreamConsumerGroupLags({
+    required ConsumerGroupLagStreamRequest request,
+  }) {
+    final sink = RustStreamSink<List<ConsumerGroupLag>>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_box_autoadd_consumer_group_lag_stream_request(
+              request,
+              serializer,
+            );
+            sse_encode_StreamSink_list_consumer_group_lag_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 55,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiKafkaMetadataStreamConsumerGroupLagsConstMeta,
+          argValues: [request, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiKafkaMetadataStreamConsumerGroupLagsConstMeta =>
+      const TaskConstMeta(
+        debugName: "stream_consumer_group_lags",
+        argNames: ["request", "sink"],
+      );
+
+  @override
   Future<SharedProfilesSyncResult> crateApiHeadlessProfilesSyncSharedProfiles({
     required SharedProfilesSyncRequest request,
   }) {
@@ -2205,7 +2250,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 56,
             port: port_,
           );
         },
@@ -2235,7 +2280,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 57,
             port: port_,
           );
         },
@@ -2263,7 +2308,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 58,
             port: port_,
           );
         },
@@ -2290,7 +2335,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 59,
             port: port_,
           );
         },
@@ -2321,7 +2366,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 59,
+            funcId: 60,
             port: port_,
           );
         },
@@ -2351,7 +2396,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(value, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_bootstrap_server_issue,
@@ -2382,7 +2427,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 61,
+            funcId: 62,
             port: port_,
           );
         },
@@ -2412,7 +2457,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(text, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 63)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_extra_property_issue,
@@ -2443,7 +2488,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 64,
             port: port_,
           );
         },
@@ -2512,6 +2557,13 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   RustStreamSink<KafkaMessage> dco_decode_StreamSink_kafka_message_Sse(
     dynamic raw,
   ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<List<ConsumerGroupLag>>
+  dco_decode_StreamSink_list_consumer_group_lag_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -2673,6 +2725,13 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   ConsumeRequest dco_decode_box_autoadd_consume_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_consume_request(raw);
+  }
+
+  @protected
+  ConsumerGroupLagStreamRequest
+  dco_decode_box_autoadd_consumer_group_lag_stream_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_consumer_group_lag_stream_request(raw);
   }
 
   @protected
@@ -3052,6 +3111,22 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       unassignedPartitions: dco_decode_list_topic_partition(arr[7]),
       lagError: dco_decode_opt_String(arr[8]),
       ownershipKnown: dco_decode_bool(arr[9]),
+    );
+  }
+
+  @protected
+  ConsumerGroupLagStreamRequest dco_decode_consumer_group_lag_stream_request(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ConsumerGroupLagStreamRequest(
+      profile: dco_decode_cluster_profile(arr[0]),
+      groupIds: dco_decode_list_String(arr[1]),
+      maxConcurrency: dco_decode_u_32(arr[2]),
+      chunkSize: dco_decode_opt_box_autoadd_u_32(arr[3]),
     );
   }
 
@@ -5141,6 +5216,15 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  RustStreamSink<List<ConsumerGroupLag>>
+  sse_decode_StreamSink_list_consumer_group_lag_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<RustLogRecord> sse_decode_StreamSink_rust_log_record_Sse(
     SseDeserializer deserializer,
   ) {
@@ -5316,6 +5400,15 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_consume_request(deserializer));
+  }
+
+  @protected
+  ConsumerGroupLagStreamRequest
+  sse_decode_box_autoadd_consumer_group_lag_stream_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_consumer_group_lag_stream_request(deserializer));
   }
 
   @protected
@@ -5785,6 +5878,23 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       unassignedPartitions: var_unassignedPartitions,
       lagError: var_lagError,
       ownershipKnown: var_ownershipKnown,
+    );
+  }
+
+  @protected
+  ConsumerGroupLagStreamRequest sse_decode_consumer_group_lag_stream_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_profile = sse_decode_cluster_profile(deserializer);
+    var var_groupIds = sse_decode_list_String(deserializer);
+    var var_maxConcurrency = sse_decode_u_32(deserializer);
+    var var_chunkSize = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return ConsumerGroupLagStreamRequest(
+      profile: var_profile,
+      groupIds: var_groupIds,
+      maxConcurrency: var_maxConcurrency,
+      chunkSize: var_chunkSize,
     );
   }
 
@@ -8666,6 +8776,23 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_StreamSink_list_consumer_group_lag_Sse(
+    RustStreamSink<List<ConsumerGroupLag>> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_consumer_group_lag,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_rust_log_record_Sse(
     RustStreamSink<RustLogRecord> self,
     SseSerializer serializer,
@@ -8840,6 +8967,15 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_consume_request(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_consumer_group_lag_stream_request(
+    ConsumerGroupLagStreamRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_consumer_group_lag_stream_request(self, serializer);
   }
 
   @protected
@@ -9274,6 +9410,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_list_topic_partition(self.unassignedPartitions, serializer);
     sse_encode_opt_String(self.lagError, serializer);
     sse_encode_bool(self.ownershipKnown, serializer);
+  }
+
+  @protected
+  void sse_encode_consumer_group_lag_stream_request(
+    ConsumerGroupLagStreamRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_cluster_profile(self.profile, serializer);
+    sse_encode_list_String(self.groupIds, serializer);
+    sse_encode_u_32(self.maxConcurrency, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.chunkSize, serializer);
   }
 
   @protected

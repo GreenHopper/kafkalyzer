@@ -65,6 +65,9 @@ pub struct Limits {
     pub max_text_bytes: usize,
     pub max_schema_bytes: usize,
     pub max_list_entries: usize,
+    /// When true (consumer group listing without an explicit entry limit),
+    /// entry count is unbounded and governed solely by `max_result_bytes`.
+    pub list_entries_unbounded: bool,
     pub max_search_topics: usize,
     pub max_result_bytes: usize,
     pub max_parallel_calls: usize,
@@ -82,6 +85,7 @@ impl Limits {
             max_text_bytes: DEFAULT_MAX_TEXT_BYTES,
             max_schema_bytes: DEFAULT_MAX_SCHEMA_BYTES,
             max_list_entries: DEFAULT_MAX_LIST_ENTRIES,
+            list_entries_unbounded: false,
             max_search_topics: DEFAULT_MAX_SEARCH_TOPICS,
             max_result_bytes: DEFAULT_MAX_RESULT_BYTES,
             max_parallel_calls: DEFAULT_MAX_PARALLEL_CALLS,
@@ -172,6 +176,7 @@ pub fn resolve(request: &LimitRequest) -> Limits {
             names::MAX_LIST_ENTRIES,
             &mut reduced,
         ),
+        list_entries_unbounded: false,
         max_search_topics: clamp_usize(
             request.max_search_topics,
             DEFAULT_MAX_SEARCH_TOPICS,
@@ -195,6 +200,23 @@ pub fn resolve(request: &LimitRequest) -> Limits {
         ),
         reduced,
     }
+}
+
+/// Resolve limits for `kafka_list_consumer_groups`, which has no 500-entry
+/// ceiling and is bounded by `max_result_bytes` (1 MB) unless the caller
+/// specifies an explicit `max_list_entries`.
+pub fn resolve_consumer_group_list(max_list_entries: Option<usize>) -> Limits {
+    let mut limits = Limits::defaults();
+    match max_list_entries {
+        Some(n) => {
+            limits.max_list_entries = n;
+            limits.list_entries_unbounded = false;
+        }
+        None => {
+            limits.list_entries_unbounded = true;
+        }
+    }
+    limits
 }
 
 #[cfg(test)]
@@ -305,5 +327,17 @@ mod tests {
         assert_eq!(l.time_budget, Duration::from_secs(1));
         assert_eq!(l.max_text_bytes, 64);
         assert!(l.reduced.is_empty());
+    }
+
+    #[test]
+    fn consumer_group_list_limits_have_no_500_ceiling() {
+        let unbounded = resolve_consumer_group_list(None);
+        assert!(unbounded.list_entries_unbounded);
+        assert!(unbounded.reduced.is_empty());
+
+        let raised = resolve_consumer_group_list(Some(1_200));
+        assert!(!raised.list_entries_unbounded);
+        assert_eq!(raised.max_list_entries, 1_200);
+        assert!(raised.reduced.is_empty());
     }
 }

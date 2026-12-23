@@ -35,7 +35,8 @@ pub struct LimitsReport {
     pub time_budget_secs: u64,
     pub max_text_bytes: usize,
     pub max_schema_bytes: usize,
-    pub max_list_entries: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_list_entries: Option<usize>,
     pub max_search_topics: usize,
     pub max_result_bytes: usize,
     pub max_parallel_calls: usize,
@@ -50,7 +51,11 @@ impl From<&Limits> for LimitsReport {
             time_budget_secs: l.time_budget.as_secs(),
             max_text_bytes: l.max_text_bytes,
             max_schema_bytes: l.max_schema_bytes,
-            max_list_entries: l.max_list_entries,
+            max_list_entries: if l.list_entries_unbounded {
+                None
+            } else {
+                Some(l.max_list_entries)
+            },
             max_search_topics: l.max_search_topics,
             max_result_bytes: l.max_result_bytes,
             max_parallel_calls: l.max_parallel_calls,
@@ -129,25 +134,54 @@ pub fn redact(text: &str, profile: &ClusterProfile) -> String {
     out
 }
 
-/// Drop trailing entries until serialising `entries` as a JSON array fits in
-/// `max_bytes`. Returns the kept prefix and whether anything was dropped.
+/// Drop trailing entries via binary search until serialising `entries` as a
+/// JSON array fits in `max_bytes`. Returns the kept prefix and whether anything
+/// was dropped.
 pub fn fit_entries_to_budget<T: Serialize>(
     mut entries: Vec<T>,
     max_bytes: usize,
 ) -> (Vec<T>, bool) {
     let original_len = entries.len();
-    while !entries.is_empty() {
-        match serde_json::to_vec(&entries) {
-            Ok(bytes) if bytes.len() <= max_bytes => {
-                let truncated = entries.len() < original_len;
-                return (entries, truncated);
-            }
-            Ok(_) | Err(_) => {
-                entries.pop();
-            }
+    if original_len == 0 {
+        return (entries, false);
+    }
+    if serde_json::to_vec(&entries).is_ok_and(|bytes| bytes.len() <= max_bytes) {
+        return (entries, false);
+    }
+    let mut lo = 0usize;
+    let mut hi = original_len;
+    while lo < hi {
+        let mid = lo + (hi - lo).div_ceil(2);
+        if serde_json::to_vec(&entries[..mid]).is_ok_and(|bytes| bytes.len() <= max_bytes) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
         }
     }
-    (entries, original_len > 0)
+    entries.truncate(lo);
+    (entries, lo < original_len)
+}
+
+/// Binary-search the largest prefix length in `0..=total_len` for which
+/// `fits_len(n)` holds.
+pub fn fit_prefix_count<F>(total_len: usize, mut fits_len: F) -> usize
+where
+    F: FnMut(usize) -> bool,
+{
+    if total_len == 0 || fits_len(total_len) {
+        return total_len;
+    }
+    let mut lo = 0usize;
+    let mut hi = total_len;
+    while lo < hi {
+        let mid = lo + (hi - lo).div_ceil(2);
+        if fits_len(mid) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    lo
 }
 
 #[cfg(test)]

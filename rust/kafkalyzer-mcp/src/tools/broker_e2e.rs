@@ -6,11 +6,11 @@
 use super::analyze_topic::{kafka_analyze_topic, AnalyzeLimitFrom};
 use super::calculate_partition::kafka_calculate_partition;
 use super::consume_messages::kafka_consume_messages;
-use super::get_consumer_lag::kafka_get_consumer_lag;
+use super::get_consumer_lag::{kafka_get_consumer_lag, GetConsumerLagRequest};
 use super::get_schema::kafka_get_schema;
 use super::inspect_lagging_message::kafka_inspect_lagging_message;
 use super::list_clusters::kafka_list_clusters;
-use super::list_consumer_groups::kafka_list_consumer_groups;
+use super::list_consumer_groups::{kafka_list_consumer_groups, ListConsumerGroupsRequest};
 use super::list_schemas::kafka_list_schemas;
 use super::list_topics::kafka_list_topics;
 use super::messages::ConsumePosition;
@@ -140,18 +140,51 @@ fn handlers_against_compose_broker() {
     );
     assert_no_marker("list_topics", &topics);
 
-    // 4. list_consumer_groups
-    let groups = kafka_list_consumer_groups(&c, Some(CLUSTER)).expect("list_groups");
+    // 4. list_consumer_groups (with filter)
+    let groups = kafka_list_consumer_groups(
+        &c,
+        ListConsumerGroupsRequest {
+            cluster: Some(CLUSTER),
+            name_filter: Some("lag-spike"),
+            state_filter: Some("empty"),
+            offset: 0,
+        },
+    )
+    .expect("list_groups");
     assert!(
         groups.groups.iter().any(|g| g.group_id == "lag-spike-g"),
         "lag-spike-g missing"
     );
     assert_no_marker("list_groups", &groups);
 
-    // 5. get_consumer_lag
-    let lag = kafka_get_consumer_lag(&c, Some(CLUSTER), "lag-spike-g").expect("lag");
+    // 5. get_consumer_lag (full + only_lagging filter)
+    let lag = kafka_get_consumer_lag(
+        &c,
+        GetConsumerLagRequest {
+            cluster: Some(CLUSTER),
+            group_id: "lag-spike-g",
+            topic_filter: Some("lag-spike"),
+            only_lagging: false,
+        },
+    )
+    .expect("lag");
     assert!(lag.partitions.iter().any(|p| p.topic == "lag-spike"));
     assert_no_marker("get_consumer_lag", &lag);
+
+    let lagging_only = kafka_get_consumer_lag(
+        &c,
+        GetConsumerLagRequest {
+            cluster: Some(CLUSTER),
+            group_id: "lag-spike-g",
+            topic_filter: Some("lag-spike"),
+            only_lagging: true,
+        },
+    )
+    .expect("lag only_lagging");
+    assert_eq!(lagging_only.partitions.len(), 1);
+    assert_eq!(lagging_only.partitions[0].partition, 2);
+    assert_eq!(lagging_only.total_lag, 50);
+    assert!(lagging_only.total_incomplete);
 
     // 6. calculate_partition
     let part = kafka_calculate_partition(&c, Some(CLUSTER), "lag-spike", "k0", false)

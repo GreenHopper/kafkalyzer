@@ -1,5 +1,7 @@
 use crate::api::kafka_types::ClusterProfile;
+use crate::frb_generated::StreamSink;
 use anyhow::Result;
+use std::sync::atomic::AtomicBool;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TlsProbeOutcome {
@@ -335,6 +337,61 @@ pub fn fetch_consumer_group_lags(
         .into_iter()
         .map(crate::api::kafka_types::ConsumerGroupLag::from)
         .collect())
+}
+
+/// Request payload for streaming consumer-group lag batches over a single
+/// shared Kafka `AdminClient` and shared topic-metadata / watermark caches.
+#[derive(Debug, Clone)]
+pub struct ConsumerGroupLagStreamRequest {
+    pub profile: ClusterProfile,
+    pub group_ids: Vec<String>,
+    pub max_concurrency: u32,
+    pub chunk_size: Option<u32>,
+}
+
+impl ConsumerGroupLagStreamRequest {
+    fn into_domain(
+        self,
+    ) -> (
+        kafkalyzer_core::kafka_types::ClusterProfile,
+        Vec<String>,
+        usize,
+        usize,
+    ) {
+        let concurrency = (self.max_concurrency as usize).max(1);
+        let chunk_size = self
+            .chunk_size
+            .map(|c| (c as usize).max(1))
+            .unwrap_or(kafkalyzer_kafka::kafka_metadata::DEFAULT_LAG_CHUNK_SIZE);
+        (
+            self.profile.to_domain(),
+            self.group_ids,
+            concurrency,
+            chunk_size,
+        )
+    }
+}
+
+pub fn stream_consumer_group_lags(
+    request: ConsumerGroupLagStreamRequest,
+    sink: StreamSink<Vec<crate::api::kafka_types::ConsumerGroupLag>>,
+) -> Result<()> {
+    let (domain_profile, group_ids, max_concurrency, chunk_size) = request.into_domain();
+    let cancel = AtomicBool::new(false);
+    kafkalyzer_kafka::kafka_metadata::stream_consumer_group_lags(
+        domain_profile,
+        group_ids,
+        max_concurrency,
+        chunk_size,
+        &cancel,
+        |batch| {
+            let mapped: Vec<crate::api::kafka_types::ConsumerGroupLag> = batch
+                .into_iter()
+                .map(crate::api::kafka_types::ConsumerGroupLag::from)
+                .collect();
+            sink.add(mapped).map_err(|_| ())
+        },
+    )
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

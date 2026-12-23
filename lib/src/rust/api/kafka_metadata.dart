@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 import 'kafka_types.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `from_domain`, `validate_skew_threshold`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `from_domain`, `into_domain`, `validate_skew_threshold`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 Future<TlsProbeResult> probeTlsVerification({
   required ClusterProfile profile,
@@ -78,6 +78,11 @@ Future<List<ConsumerGroupLag>> fetchConsumerGroupLags({
       profile: profile,
       groupIds: groupIds,
     );
+
+Stream<List<ConsumerGroupLag>> streamConsumerGroupLags({
+  required ConsumerGroupLagStreamRequest request,
+}) => KafkalyzerRustLib.instance.api
+    .crateApiKafkaMetadataStreamConsumerGroupLags(request: request);
 
 Future<PartitionOffsetDistribution> fetchPartitionOffsets({
   required ClusterProfile profile,
@@ -150,6 +155,39 @@ class ClusterOverview {
           brokers == other.brokers &&
           clusterId == other.clusterId &&
           controllerId == other.controllerId;
+}
+
+/// Request payload for streaming consumer-group lag batches over a single
+/// shared Kafka `AdminClient` and shared topic-metadata / watermark caches.
+class ConsumerGroupLagStreamRequest {
+  final ClusterProfile profile;
+  final List<String> groupIds;
+  final int maxConcurrency;
+  final int? chunkSize;
+
+  const ConsumerGroupLagStreamRequest({
+    required this.profile,
+    required this.groupIds,
+    required this.maxConcurrency,
+    this.chunkSize,
+  });
+
+  @override
+  int get hashCode =>
+      profile.hashCode ^
+      groupIds.hashCode ^
+      maxConcurrency.hashCode ^
+      chunkSize.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConsumerGroupLagStreamRequest &&
+          runtimeType == other.runtimeType &&
+          profile == other.profile &&
+          groupIds == other.groupIds &&
+          maxConcurrency == other.maxConcurrency &&
+          chunkSize == other.chunkSize;
 }
 
 enum OffsetSkewStatus {

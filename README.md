@@ -111,8 +111,8 @@ Every tool description states that returned data becomes part of the conversatio
 | `kafka_list_clusters` | Shared clusters (non-secret metadata) |
 | `kafka_test_connection` | Broker reachability |
 | `kafka_list_topics` | Topics (optional name filter) |
-| `kafka_list_consumer_groups` | Consumer groups |
-| `kafka_get_consumer_lag` | Per-partition lag |
+| `kafka_list_consumer_groups` | Consumer groups (sorted; optional `name_filter`, `state_filter`, `offset`, `max_list_entries`; no 500 ceiling) |
+| `kafka_get_consumer_lag` | Per-partition lag (optional `topic_filter`, `only_lagging`) |
 | `kafka_calculate_partition` | Default partitioner assignment |
 | `kafka_consume_messages` | Read messages from one topic |
 | `kafka_search_messages` | Filter across topics |
@@ -120,7 +120,7 @@ Every tool description states that returned data becomes part of the conversatio
 | `kafka_analyze_topic` | Content analysis |
 | `kafka_list_schemas` / `kafka_get_schema` | Schema Registry subjects / schema text |
 
-Defaults (ceilings): 20 returned messages (100), 10 000 analysed (100 000), 15 s (60 s), 4 096 B text (32 768 B), 65 536 B schema, 500 list entries, 5 search topics, 1 MB result, 2 parallel calls. Requests above a ceiling are reduced, not rejected.
+Defaults (ceilings): 20 returned messages (100), 10 000 analysed (100 000), 15 s (60 s), 4 096 B text (32 768 B), 65 536 B schema, 500 list entries for topics/schemas (consumer groups have no 500-entry ceiling and are bounded by the 1 MB complete-result budget), 5 search topics, 1 MB result, 2 parallel calls. Requests above a ceiling are reduced, not rejected.
 
 ### Verification
 

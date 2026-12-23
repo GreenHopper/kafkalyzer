@@ -23,6 +23,8 @@ class FakeKafkaMetadataService implements KafkaMetadataService {
   bool shouldFail = false;
   int fetchConsumerGroupsCallCount = 0;
   List<List<String>> fetchConsumerGroupLagsCalls = [];
+  int? lastStreamMaxConcurrency;
+  int streamCancelCount = 0;
   int inFlightChunkCalls = 0;
   int maxConcurrentChunkCalls = 0;
   Completer<void>? groupsCompleter;
@@ -158,6 +160,49 @@ class FakeKafkaMetadataService implements KafkaMetadataService {
     } finally {
       inFlightChunkCalls--;
     }
+  }
+
+  @override
+  Stream<List<ConsumerGroupLag>> streamConsumerGroupLags({
+    required ClusterProfile profile,
+    required List<String> groupIds,
+    required int maxConcurrency,
+    int? chunkSize,
+  }) {
+    lastStreamMaxConcurrency = maxConcurrency;
+    final size = (chunkSize ?? 20).clamp(1, 10000);
+    var cancelled = false;
+    late final StreamController<List<ConsumerGroupLag>> controller;
+    controller = StreamController<List<ConsumerGroupLag>>(
+      onListen: () async {
+        try {
+          for (var i = 0; i < groupIds.length; i += size) {
+            if (cancelled) return;
+            final end = (i + size).clamp(0, groupIds.length);
+            final chunk = groupIds.sublist(i, end);
+            final batch = await fetchConsumerGroupLags(
+              profile: profile,
+              groupIds: chunk,
+            );
+            if (cancelled || controller.isClosed) return;
+            controller.add(batch);
+          }
+          if (!cancelled && !controller.isClosed) {
+            await controller.close();
+          }
+        } catch (e, st) {
+          if (!cancelled && !controller.isClosed) {
+            controller.addError(e, st);
+            await controller.close();
+          }
+        }
+      },
+      onCancel: () {
+        cancelled = true;
+        streamCancelCount++;
+      },
+    );
+    return controller.stream;
   }
 
   @override
@@ -736,6 +781,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fakeMetadataService.maxConcurrentChunkCalls, lessThanOrEqualTo(2));
+    expect(fakeMetadataService.lastStreamMaxConcurrency, 2);
     expect(fakeMetadataService.fetchConsumerGroupLagsCalls.length, 3);
     expect(
       fakeMetadataService.fetchConsumerGroupLagsCalls.expand((c) => c).length,
@@ -1619,4 +1665,68 @@ void main() {
     expect(find.text('Active Queries'), findsOneWidget);
     expect(find.text('Group ID'), findsOneWidget);
   });
+
+  testWidgets(
+    'does not overlap auto-refresh or manual refresh while lag stream is running and cancels stream on cluster switch',
+    (tester) async {
+      final streamGate = Completer<void>();
+      fakeMetadataService.chunkCompleter = streamGate;
+      fakeMetadataService.lags = [
+        ConsumerGroupLag(
+          groupId: 'slow-group',
+          state: 'Stable',
+          protocolType: 'consumer',
+          partitionLags: [
+            TopicPartitionLag(
+              topic: 'orders',
+              partition: 0,
+              logEndOffset: 100,
+              currentOffset: 80,
+              lag: 20,
+              status: PartitionLagStatus.known,
+            ),
+          ],
+          membersCount: 2,
+          topicsCount: 1,
+          members: const [],
+          unassignedPartitions: const [],
+          ownershipKnown: true,
+        ),
+      ];
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pump();
+      await activeConnectionController.connect(testProfile);
+      await tester.pump();
+      await tester.pump();
+
+      // Phase 1 (fetchConsumerGroups) is done, phase 2 (lag stream) is still running.
+      expect(fakeMetadataService.fetchConsumerGroupsCallCount, 1);
+
+      // Manual refresh button must be disabled while the lag stream is active.
+      final refreshBtn = tester.widget<IconButton>(
+        find.byKey(const Key('consumer_lag_refresh_button')),
+      );
+      expect(refreshBtn.onPressed, isNull);
+
+      // Auto-refresh interval (30s) elapses while lag stream is still in flight:
+      // must NOT start an overlapping second cycle.
+      await tester.pump(const Duration(seconds: 35));
+      expect(fakeMetadataService.fetchConsumerGroupsCallCount, 1);
+
+      // Switching cluster cancels the active lag stream subscription.
+      final secondCluster = ClusterProfile(
+        name: 'other-cluster',
+        bootstrapServers: 'other:9092',
+        tlsVerification: TlsVerification.enabled,
+      );
+      fakeMetadataService.chunkCompleter = null;
+      await activeConnectionController.connect(secondCluster);
+      await tester.pumpAndSettle();
+
+      expect(fakeMetadataService.streamCancelCount, greaterThanOrEqualTo(1));
+      streamGate.complete();
+      await tester.pumpAndSettle();
+    },
+  );
 }

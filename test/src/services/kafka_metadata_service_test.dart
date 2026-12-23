@@ -189,6 +189,44 @@ void main() {
       ).called(1);
     });
 
+    test('streamConsumerGroupLags delegates to API', () async {
+      const batch = [
+        ConsumerGroupLag(
+          groupId: 'g1',
+          state: 'Empty',
+          protocolType: 'consumer',
+          partitionLags: [],
+          membersCount: 0,
+          topicsCount: 1,
+          members: [],
+          unassignedPartitions: [],
+          ownershipKnown: false,
+        ),
+      ];
+      when(
+        mockApi.crateApiKafkaMetadataStreamConsumerGroupLags(
+          request: anyNamed('request'),
+        ),
+      ).thenAnswer((_) => Stream.value(batch));
+
+      final service = KafkaMetadataService();
+      final result = await service
+          .streamConsumerGroupLags(
+            profile: profile,
+            groupIds: ['g1'],
+            maxConcurrency: 4,
+            chunkSize: 20,
+          )
+          .toList();
+
+      expect(result, [batch]);
+      verify(
+        mockApi.crateApiKafkaMetadataStreamConsumerGroupLags(
+          request: anyNamed('request'),
+        ),
+      ).called(1);
+    });
+
     test('fetchClusterOverview delegates to api', () async {
       const overview = api.ClusterOverview(
         brokers: [api.BrokerEndpoint(id: 1, host: 'b1', port: 9092)],

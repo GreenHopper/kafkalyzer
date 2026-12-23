@@ -21,13 +21,13 @@ use super::catalog::{
 };
 use super::dispatch::{run_blocking, signal_cancel, DispatchGate};
 use crate::clusters::Clusters;
-use crate::limits::{resolve, LimitRequest, Limits};
+use crate::limits::{resolve, resolve_consumer_group_list, LimitRequest, Limits};
 use crate::tools::{
     kafka_analyze_topic, kafka_calculate_partition, kafka_consume_messages, kafka_get_consumer_lag,
     kafka_get_schema, kafka_inspect_lagging_message, kafka_list_clusters,
     kafka_list_consumer_groups, kafka_list_schemas, kafka_list_topics, kafka_search_messages,
-    kafka_test_connection, parse_position, AnalyzeLimitFrom, SearchMessagesRequest, ToolContext,
-    ToolError,
+    kafka_test_connection, parse_position, AnalyzeLimitFrom, GetConsumerLagRequest,
+    ListConsumerGroupsRequest, SearchMessagesRequest, ToolContext, ToolError,
 };
 
 pub struct McpServer {
@@ -189,17 +189,22 @@ fn dispatch_tool(
                 Ok(v) => v,
                 Err(e) => return tool_error(e),
             };
-            let limits = resolve(&LimitRequest {
-                max_list_entries: input.max_list_entries,
-                ..Default::default()
-            });
+            let limits = resolve_consumer_group_list(input.max_list_entries);
             let ctx = ToolContext {
                 clusters,
                 store,
                 limits,
                 cancel,
             };
-            match kafka_list_consumer_groups(&ctx, input.cluster.as_deref()) {
+            match kafka_list_consumer_groups(
+                &ctx,
+                ListConsumerGroupsRequest {
+                    cluster: input.cluster.as_deref(),
+                    name_filter: input.name_filter.as_deref(),
+                    state_filter: input.state_filter.as_deref(),
+                    offset: input.offset.unwrap_or(0),
+                },
+            ) {
                 Ok(out) => tool_ok(&out),
                 Err(e) => map_err(e),
             }
@@ -215,7 +220,15 @@ fn dispatch_tool(
                 limits: Limits::defaults(),
                 cancel,
             };
-            match kafka_get_consumer_lag(&ctx, input.cluster.as_deref(), &input.group_id) {
+            match kafka_get_consumer_lag(
+                &ctx,
+                GetConsumerLagRequest {
+                    cluster: input.cluster.as_deref(),
+                    group_id: &input.group_id,
+                    topic_filter: input.topic_filter.as_deref(),
+                    only_lagging: input.only_lagging.unwrap_or(false),
+                },
+            ) {
                 Ok(out) => tool_ok(&out),
                 Err(e) => map_err(e),
             }
