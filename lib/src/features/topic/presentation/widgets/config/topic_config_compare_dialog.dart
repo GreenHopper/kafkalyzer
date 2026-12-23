@@ -15,6 +15,8 @@ Future<TopicConfigCompareSelection?> showTopicConfigCompareDialog({
   required String openTopicName,
   List<ClusterProfile>? clusters,
   List<String> Function(ClusterProfile profile)? cachedTopicsLookup,
+  String? title,
+  String? sameTopicMessage,
 }) {
   return showDialog<TopicConfigCompareSelection>(
     context: context,
@@ -23,6 +25,8 @@ Future<TopicConfigCompareSelection?> showTopicConfigCompareDialog({
       openTopicName: openTopicName,
       clusters: clusters,
       cachedTopicsLookup: cachedTopicsLookup,
+      title: title,
+      sameTopicMessage: sameTopicMessage,
     ),
   );
 }
@@ -32,6 +36,12 @@ class TopicConfigCompareDialog extends StatefulWidget {
   final String openTopicName;
   final List<ClusterProfile>? clusters;
   final List<String> Function(ClusterProfile profile)? cachedTopicsLookup;
+
+  /// Replaces the default title of the configuration comparison.
+  final String? title;
+
+  /// When set, the open topic itself cannot be chosen and this text says why.
+  final String? sameTopicMessage;
 
   /// Session-wide collaborators; null falls back to the application container.
   final ClusterListController? clusterController;
@@ -43,6 +53,8 @@ class TopicConfigCompareDialog extends StatefulWidget {
     required this.openTopicName,
     this.clusters,
     this.cachedTopicsLookup,
+    this.title,
+    this.sameTopicMessage,
     this.clusterController,
     this.topicController,
   });
@@ -62,8 +74,16 @@ class _TopicConfigCompareDialogState extends State<TopicConfigCompareDialog> {
     super.initState();
     _profiles = _orderedProfiles();
     _selectedProfile = _profiles.first;
-    _topicName = widget.openTopicName;
+    _topicName = _initialTopicName;
   }
+
+  String get _initialTopicName =>
+      widget.sameTopicMessage == null ? widget.openTopicName : '';
+
+  bool get _isRejectedSameTopic =>
+      widget.sameTopicMessage != null &&
+      _selectedProfile.name == widget.currentProfile.name &&
+      _topicName.trim() == widget.openTopicName;
 
   List<ClusterProfile> _orderedProfiles() {
     final clusterController =
@@ -102,7 +122,7 @@ class _TopicConfigCompareDialogState extends State<TopicConfigCompareDialog> {
 
   void _submit() {
     final trimmed = _topicName.trim();
-    if (trimmed.isEmpty) {
+    if (trimmed.isEmpty || _isRejectedSameTopic) {
       return;
     }
     Navigator.of(context).pop((_selectedProfile, trimmed));
@@ -113,7 +133,7 @@ class _TopicConfigCompareDialogState extends State<TopicConfigCompareDialog> {
     final l10n = AppLocalizations.of(context)!;
 
     return AlertDialog(
-      title: Text(l10n.topicConfigCompareDialogTitle),
+      title: Text(widget.title ?? l10n.topicConfigCompareDialogTitle),
       content: SizedBox(
         width: 460,
         child: Column(
@@ -164,7 +184,7 @@ class _TopicConfigCompareDialogState extends State<TopicConfigCompareDialog> {
             ],
             const SizedBox(height: 16),
             Autocomplete<String>(
-              initialValue: TextEditingValue(text: widget.openTopicName),
+              initialValue: TextEditingValue(text: _initialTopicName),
               optionsBuilder: (textEditingValue) {
                 final cached = _cachedTopicsFor(_selectedProfile);
                 if (cached.isEmpty) {
@@ -196,6 +216,9 @@ class _TopicConfigCompareDialogState extends State<TopicConfigCompareDialog> {
                       decoration: InputDecoration(
                         labelText: l10n.topicConfigCompareTopicLabel,
                         hintText: l10n.topicConfigCompareTopicHint,
+                        errorText: _isRejectedSameTopic
+                            ? widget.sameTopicMessage
+                            : null,
                         border: const OutlineInputBorder(),
                       ),
                       onChanged: (value) {
@@ -219,7 +242,9 @@ class _TopicConfigCompareDialogState extends State<TopicConfigCompareDialog> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: _topicName.trim().isEmpty ? null : _submit,
+          onPressed: _topicName.trim().isEmpty || _isRejectedSameTopic
+              ? null
+              : _submit,
           child: Text(l10n.topicConfigCompareSubmit),
         ),
       ],

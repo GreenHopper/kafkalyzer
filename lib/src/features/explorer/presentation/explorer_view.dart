@@ -15,6 +15,7 @@ import 'package:kafkalyzer/src/ui/shortcuts/app_shortcuts.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_comparison_controller.dart';
 import 'package:kafkalyzer/src/features/topic/topic_detail_view.dart';
 import 'package:kafkalyzer/src/features/topic/topic_utils.dart';
 import 'package:kafkalyzer/src/features/topic/utils/dlq_topic_detector.dart';
@@ -362,6 +363,7 @@ class _ExplorerViewState extends State<ExplorerView> {
     final viewControllers = topicController.viewControllers;
     final streamCtrl = viewControllers.stream(record.id);
     final analysisCtrl = viewControllers.analysis(record.id);
+    final comparisonCtrl = viewControllers.comparison(record.id);
 
     return InkWell(
       onTap: () => activeController.setActiveTabId(record.id),
@@ -384,7 +386,11 @@ class _ExplorerViewState extends State<ExplorerView> {
           ),
         ),
         child: ListenableBuilder(
-          listenable: Listenable.merge([streamCtrl, analysisCtrl]),
+          listenable: Listenable.merge([
+            streamCtrl,
+            analysisCtrl,
+            comparisonCtrl,
+          ]),
           builder: (context, _) => _buildTabItemContent(
             context,
             l10n,
@@ -392,6 +398,7 @@ class _ExplorerViewState extends State<ExplorerView> {
             record,
             streamCtrl,
             analysisCtrl,
+            comparisonCtrl,
             isSelected,
           ),
         ),
@@ -406,10 +413,14 @@ class _ExplorerViewState extends State<ExplorerView> {
     OpenTopicRecord record,
     MessageStreamController streamCtrl,
     TopicAnalysisController analysisCtrl,
+    TopicComparisonController comparisonCtrl,
     bool isSelected,
   ) {
     final title = _getTabTitle(activeController, record);
-    final isRunning = streamCtrl.isStreaming || analysisCtrl.isAnalyzing;
+    final isRunning =
+        streamCtrl.isStreaming ||
+        analysisCtrl.isAnalyzing ||
+        comparisonCtrl.isComparing;
 
     final clusterController = _maybeClusterController;
     final resolvedTabProfile = clusterController == null
@@ -504,6 +515,14 @@ class _ExplorerViewState extends State<ExplorerView> {
             l10n,
             analysisCtrl.progressRatio,
             analysisCtrl.startTime,
+          ),
+        ] else if (comparisonCtrl.isComparing) ...[
+          const SizedBox(width: 8),
+          _buildTabProgressIndicator(
+            context,
+            l10n,
+            comparisonCtrl.progressRatio ?? 0,
+            comparisonCtrl.startTime,
           ),
         ] else if (streamCtrl.messages.isNotEmpty) ...[
           const SizedBox(width: 8),

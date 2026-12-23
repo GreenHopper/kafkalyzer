@@ -23,14 +23,26 @@ class TopicAnalysisExportService {
   Future<String?> export(
     TopicAnalysisReportFile file, {
     required String dialogTitle,
+  }) => saveJson(
+    file.toJson(),
+    name: '${file.report.topic}_analysis',
+    dialogTitle: dialogTitle,
+  );
+
+  /// Writes [json] to a file chosen by the user; [name] and the current time
+  /// make up the suggested file name.
+  ///
+  /// Returns the path of the written file, or `null` if the user cancelled the
+  /// save dialog. Throws if the file cannot be written.
+  Future<String?> saveJson(
+    String json, {
+    required String name,
+    required String dialogTitle,
   }) async {
     final timestampStr = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final fileName =
-        '${_sanitizeFileName(file.report.topic)}_analysis_$timestampStr.json';
-
     final outputFile = await FilePicker.saveFile(
       dialogTitle: dialogTitle,
-      fileName: fileName,
+      fileName: '${_sanitizeFileName(name)}_$timestampStr.json',
       type: FileType.custom,
       allowedExtensions: ['json'],
     );
@@ -38,17 +50,17 @@ class TopicAnalysisExportService {
     if (outputFile == null) return null; // user cancelled
 
     try {
-      await File(outputFile).writeAsString(file.toJson());
+      await File(outputFile).writeAsString(json);
     } catch (e, st) {
       _logger.e(
-        'Failed to write analysis report to $outputFile',
+        'Failed to write report to $outputFile',
         error: e,
         stackTrace: st,
       );
       rethrow;
     }
 
-    _logger.i('Exported topic analysis report to $outputFile');
+    _logger.i('Exported report to $outputFile');
     return outputFile;
   }
 
@@ -60,6 +72,13 @@ class TopicAnalysisExportService {
   Future<TopicAnalysisReportFile?> importFile({
     required String dialogTitle,
   }) async {
+    final content = await pickJson(dialogTitle: dialogTitle);
+    return content == null ? null : TopicAnalysisReportFile.fromJson(content);
+  }
+
+  /// Returns the text of a `.json` file picked by the user, or `null` if the
+  /// user cancelled. Throws a [TopicAnalysisImportError] if it is unreadable.
+  Future<String?> pickJson({required String dialogTitle}) async {
     final result = await FilePicker.pickFiles(
       dialogTitle: dialogTitle,
       allowMultiple: false,
@@ -81,17 +100,14 @@ class TopicAnalysisExportService {
       );
     }
 
-    final String content;
     try {
-      content = utf8.decode(bytes);
+      return utf8.decode(bytes);
     } catch (_) {
       throw const TopicAnalysisImportError(
         TopicAnalysisImportErrorKind.malformed,
         detail: 'not valid text',
       );
     }
-
-    return TopicAnalysisReportFile.fromJson(content);
   }
 
   String _sanitizeFileName(String name) =>

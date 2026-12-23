@@ -436,7 +436,7 @@ abstract class AppLocalizations {
   /// No description provided for @operationInProgressMessage.
   ///
   /// In en, this message translates to:
-  /// **'A search or analysis is still running on this tab. Close the tab and cancel the operation?'**
+  /// **'A search, analysis or comparison is still running on this tab. Close the tab and cancel the operation?'**
   String get operationInProgressMessage;
 
   /// No description provided for @duplicateTab.
@@ -4929,7 +4929,7 @@ abstract class AppLocalizations {
   /// No description provided for @disconnectConfirmBody.
   ///
   /// In en, this message translates to:
-  /// **'A search or analysis is still running for this cluster. Disconnecting will stop it and close its tabs.'**
+  /// **'A search, analysis or comparison is still running for this cluster. Disconnecting will stop it and close its tabs.'**
   String get disconnectConfirmBody;
 
   /// No description provided for @disconnectConfirmAction.
@@ -8982,6 +8982,906 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide items in {group}'**
   String exportCollapseGroupTooltip(String group);
+
+  /// No description provided for @topicCompareMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare'**
+  String get topicCompareMode;
+
+  /// No description provided for @topicCompareModeTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the content with another topic'**
+  String get topicCompareModeTooltip;
+
+  /// No description provided for @topicCompareIntroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Do two topics hold the same content?'**
+  String get topicCompareIntroTitle;
+
+  /// No description provided for @topicCompareIntroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compares the records of this topic with another topic, key by key and by content. JSON text and Avro records with the same fields and values count as equal.'**
+  String get topicCompareIntroBody;
+
+  /// No description provided for @topicCompareChooseTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose topic to compare with'**
+  String get topicCompareChooseTopic;
+
+  /// No description provided for @topicCompareChangeTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Change topic B'**
+  String get topicCompareChangeTopic;
+
+  /// No description provided for @topicCompareLoadResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Load saved result'**
+  String get topicCompareLoadResult;
+
+  /// No description provided for @topicCompareSaveResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Save result'**
+  String get topicCompareSaveResult;
+
+  /// No description provided for @topicComparePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare content with'**
+  String get topicComparePickerTitle;
+
+  /// No description provided for @topicCompareSameTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'A topic cannot be compared with itself.'**
+  String get topicCompareSameTopic;
+
+  /// No description provided for @topicCompareSideLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: {topic} ({cluster})'**
+  String topicCompareSideLabel(String side, String topic, String cluster);
+
+  /// No description provided for @topicCompareDepthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should be the same?'**
+  String get topicCompareDepthTitle;
+
+  /// No description provided for @topicCompareDepthLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest value per key'**
+  String get topicCompareDepthLatest;
+
+  /// No description provided for @topicCompareDepthLatestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For compacted topics: only the newest record of every key counts.'**
+  String get topicCompareDepthLatestHint;
+
+  /// No description provided for @topicCompareDepthSequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Full sequence per key'**
+  String get topicCompareDepthSequence;
+
+  /// No description provided for @topicCompareDepthSequenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For CDC and other non-compacted topics: every record of a key must be there, in the same order.'**
+  String get topicCompareDepthSequenceHint;
+
+  /// No description provided for @topicComparePolicyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleanup policy of {side}: unknown'**
+  String topicComparePolicyUnknown(String side);
+
+  /// No description provided for @topicCompareRangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which records?'**
+  String get topicCompareRangeTitle;
+
+  /// No description provided for @topicCompareRangeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole topics'**
+  String get topicCompareRangeAll;
+
+  /// No description provided for @topicCompareRangeHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Last hour'**
+  String get topicCompareRangeHour;
+
+  /// No description provided for @topicCompareRangeDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 24 hours'**
+  String get topicCompareRangeDay;
+
+  /// No description provided for @topicCompareRangeWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get topicCompareRangeWeek;
+
+  /// No description provided for @topicCompareRangeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get topicCompareRangeCustom;
+
+  /// No description provided for @topicCompareRangeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get topicCompareRangeStart;
+
+  /// No description provided for @topicCompareRangeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Until (exclusive)'**
+  String get topicCompareRangeEnd;
+
+  /// No description provided for @topicCompareRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid date and time.'**
+  String get topicCompareRangeInvalid;
+
+  /// No description provided for @topicCompareRangeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'The end must be after the start.'**
+  String get topicCompareRangeOrder;
+
+  /// No description provided for @topicCompareOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get topicCompareOptions;
+
+  /// No description provided for @topicCompareIgnoreLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore these fields'**
+  String get topicCompareIgnoreLabel;
+
+  /// No description provided for @topicCompareIgnoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One path per line, e.g. producedAt or items[].ts'**
+  String get topicCompareIgnoreHint;
+
+  /// No description provided for @topicCompareIgnoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid field path: {paths}'**
+  String topicCompareIgnoreInvalid(String paths);
+
+  /// No description provided for @topicCompareNullOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Treat a missing field and null as equal'**
+  String get topicCompareNullOption;
+
+  /// No description provided for @topicCompareNullOptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps when one topic uses a schema: Avro writes optional fields as null, JSON producers often leave them out.'**
+  String get topicCompareNullOptionHint;
+
+  /// No description provided for @topicCompareStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start comparison'**
+  String get topicCompareStart;
+
+  /// No description provided for @topicCompareEstimating.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimating size…'**
+  String get topicCompareEstimating;
+
+  /// No description provided for @topicCompareStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop comparison'**
+  String get topicCompareStop;
+
+  /// No description provided for @topicCompareStopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get topicCompareStopping;
+
+  /// No description provided for @topicCompareConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start large comparison?'**
+  String get topicCompareConfirmTitle;
+
+  /// No description provided for @topicCompareConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from offset ranges:'**
+  String get topicCompareConfirmBody;
+
+  /// No description provided for @topicCompareConfirmSide.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: about {count} records'**
+  String topicCompareConfirmSide(String side, String count);
+
+  /// No description provided for @topicCompareConfirmSideUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: size unknown'**
+  String topicCompareConfirmSideUnknown(String side);
+
+  /// No description provided for @topicComparePhasePreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get topicComparePhasePreparing;
+
+  /// No description provided for @topicComparePhaseReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading both topics…'**
+  String get topicComparePhaseReading;
+
+  /// No description provided for @topicComparePhaseSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading examples…'**
+  String get topicComparePhaseSamples;
+
+  /// No description provided for @topicCompareSideProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: {read} of about {total} records read'**
+  String topicCompareSideProgress(String side, String read, String total);
+
+  /// No description provided for @topicCompareSideProgressUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: {read} records read'**
+  String topicCompareSideProgressUnknown(String side, String read);
+
+  /// No description provided for @topicCompareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison failed.'**
+  String get topicCompareFailed;
+
+  /// No description provided for @topicCompareFailedSide.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison failed at {side}.'**
+  String topicCompareFailedSide(String side);
+
+  /// No description provided for @topicCompareVerdictIdenticalLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Identical: all {count} keys have the same latest value.'**
+  String topicCompareVerdictIdenticalLatest(String count);
+
+  /// No description provided for @topicCompareVerdictIdenticalSequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Identical: all {count} keys have the same records in the same order.'**
+  String topicCompareVerdictIdenticalSequence(String count);
+
+  /// No description provided for @topicCompareVerdictSamePerKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Same per key: all {count} keys have the same records in the same order. The order of records within partitions differs.'**
+  String topicCompareVerdictSamePerKey(String count);
+
+  /// No description provided for @topicCompareVerdictNoDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'No differences found, but the comparison does not cover everything.'**
+  String get topicCompareVerdictNoDifferences;
+
+  /// No description provided for @topicCompareVerdictDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} keys differ.'**
+  String topicCompareVerdictDifferent(String count, String total);
+
+  /// No description provided for @topicCompareVerdictKeylessDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'The records without a key differ.'**
+  String get topicCompareVerdictKeylessDiffer;
+
+  /// No description provided for @topicCompareComparedDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared: {depth}'**
+  String topicCompareComparedDepth(String depth);
+
+  /// No description provided for @topicCompareScanStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'State of {time}'**
+  String topicCompareScanStarted(String time);
+
+  /// No description provided for @topicCompareImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded from a file, saved {time}'**
+  String topicCompareImported(String time);
+
+  /// No description provided for @topicCompareAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'at least {count}'**
+  String topicCompareAtLeast(String count);
+
+  /// No description provided for @topicCompareClassEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Equal'**
+  String get topicCompareClassEqual;
+
+  /// No description provided for @topicCompareClassOnlyInA.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in A'**
+  String get topicCompareClassOnlyInA;
+
+  /// No description provided for @topicCompareClassOnlyInB.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in B'**
+  String get topicCompareClassOnlyInB;
+
+  /// No description provided for @topicCompareClassStructure.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure differs'**
+  String get topicCompareClassStructure;
+
+  /// No description provided for @topicCompareClassValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value differs'**
+  String get topicCompareClassValue;
+
+  /// No description provided for @topicCompareClassSequence.
+  ///
+  /// In en, this message translates to:
+  /// **'Sequence differs'**
+  String get topicCompareClassSequence;
+
+  /// No description provided for @topicCompareUnreliable.
+  ///
+  /// In en, this message translates to:
+  /// **'unreliable'**
+  String get topicCompareUnreliable;
+
+  /// No description provided for @topicCompareReasonCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Record count differs'**
+  String get topicCompareReasonCount;
+
+  /// No description provided for @topicCompareReasonOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Same records, different order'**
+  String get topicCompareReasonOrder;
+
+  /// No description provided for @topicCompareReasonEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'An earlier record differs'**
+  String get topicCompareReasonEarlier;
+
+  /// No description provided for @topicCompareReasonCountLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason}: {count}'**
+  String topicCompareReasonCountLine(String reason, String count);
+
+  /// No description provided for @topicCompareNoticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What to know about this result'**
+  String get topicCompareNoticesTitle;
+
+  /// No description provided for @topicCompareNoticeCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The comparison was stopped before everything was read. Keys can appear as missing although they exist.'**
+  String get topicCompareNoticeCancelled;
+
+  /// No description provided for @topicCompareNoticeUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}, partition {partition} could not be read: {reason}'**
+  String topicCompareNoticeUnreadable(
+    String side,
+    String partition,
+    String reason,
+  );
+
+  /// No description provided for @topicCompareNoticeKeyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'The limit of {limit} keys was reached. Not compared: {countA} records in A, {countB} in B.'**
+  String topicCompareNoticeKeyLimit(String limit, String countA, String countB);
+
+  /// No description provided for @topicCompareNoticeUndecodedValues.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: {count} values could not be decoded with their schema and were compared as raw bytes. Across formats they always appear as different.'**
+  String topicCompareNoticeUndecodedValues(String side, String count);
+
+  /// No description provided for @topicCompareNoticeUndecodedKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: {count} keys could not be decoded with their schema. They can appear as missing.'**
+  String topicCompareNoticeUndecodedKeys(String side, String count);
+
+  /// No description provided for @topicCompareNoticeKeyless.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: {count} records without key, not compared'**
+  String topicCompareNoticeKeyless(String side, String count);
+
+  /// No description provided for @topicCompareNoticeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only records from {start} until {end} were compared. Keys last written outside this window appear as missing, and keys written close to its edges can appear as different.'**
+  String topicCompareNoticeWindow(String start, String end);
+
+  /// No description provided for @topicCompareWindowOpenStart.
+  ///
+  /// In en, this message translates to:
+  /// **'the beginning'**
+  String get topicCompareWindowOpenStart;
+
+  /// No description provided for @topicCompareWindowOpenEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'the scan start'**
+  String get topicCompareWindowOpenEnd;
+
+  /// No description provided for @topicCompareNoticeOrderUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: for {count} keys the order cannot be verified, because their records are spread over several partitions.'**
+  String topicCompareNoticeOrderUnknown(String side, String count);
+
+  /// No description provided for @topicCompareNoticeOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest record read: {timeA} in A, {timeB} in B. Records before the later moment exist on one side only.'**
+  String topicCompareNoticeOldest(String timeA, String timeB);
+
+  /// No description provided for @topicCompareUseCommonStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare from {time}'**
+  String topicCompareUseCommonStart(String time);
+
+  /// No description provided for @topicCompareNoticeWithinLag.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: the time window lies within the range that is not compacted yet.'**
+  String topicCompareNoticeWithinLag(String side);
+
+  /// No description provided for @topicCompareRiskNoStart.
+  ///
+  /// In en, this message translates to:
+  /// **'{side} is compacted: older records may be gone, so sequence differences need not come from the producer.'**
+  String topicCompareRiskNoStart(String side);
+
+  /// No description provided for @topicCompareRiskBeyondLag.
+  ///
+  /// In en, this message translates to:
+  /// **'{side} may compact records after {lag}, and the time window reaches further back.'**
+  String topicCompareRiskBeyondLag(String side, String lag);
+
+  /// No description provided for @topicCompareRiskLagUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{side} is compacted and its minimum compaction lag is unknown: records in the time window may be gone.'**
+  String topicCompareRiskLagUnknown(String side);
+
+  /// No description provided for @topicCompareRiskPolicyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: the cleanup policy is unknown. If the topic is compacted, older records may be gone.'**
+  String topicCompareRiskPolicyUnknown(String side);
+
+  /// No description provided for @topicCompareLimitToLastDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the last 24 hours only'**
+  String get topicCompareLimitToLastDay;
+
+  /// No description provided for @topicCompareLagHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String topicCompareLagHours(String hours);
+
+  /// No description provided for @topicCompareLagMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String topicCompareLagMinutes(String minutes);
+
+  /// No description provided for @topicCompareStructureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure'**
+  String get topicCompareStructureTitle;
+
+  /// No description provided for @topicCompareStructureSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Both sides use the same fields with the same types.'**
+  String get topicCompareStructureSame;
+
+  /// No description provided for @topicCompareStructureNotComparable.
+  ///
+  /// In en, this message translates to:
+  /// **'No JSON values on at least one side, so there is no structure to compare.'**
+  String get topicCompareStructureNotComparable;
+
+  /// No description provided for @topicCompareStructureIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many different structures to record all of them; fields may be missing here.'**
+  String get topicCompareStructureIncomplete;
+
+  /// No description provided for @topicCompareStructureMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} fields shown'**
+  String topicCompareStructureMore(String shown, String total);
+
+  /// No description provided for @topicCompareFieldOnlyInA.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in A, in {count} keys'**
+  String topicCompareFieldOnlyInA(String count);
+
+  /// No description provided for @topicCompareFieldOnlyInB.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in B, in {count} keys'**
+  String topicCompareFieldOnlyInB(String count);
+
+  /// No description provided for @topicCompareFieldType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type differs: {typesA} in A, {typesB} in B'**
+  String topicCompareFieldType(String typesA, String typesB);
+
+  /// No description provided for @topicCompareFrequentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields that differ most often'**
+  String get topicCompareFrequentTitle;
+
+  /// No description provided for @topicCompareFrequentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted in the {count} loaded examples, not in all keys.'**
+  String topicCompareFrequentHint(String count);
+
+  /// No description provided for @topicCompareFrequentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} examples'**
+  String topicCompareFrequentCount(String count, String total);
+
+  /// No description provided for @topicCompareIgnoreField.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore {path} in the next run'**
+  String topicCompareIgnoreField(String path);
+
+  /// No description provided for @topicCompareIgnoreFieldDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{path} is ignored in the next run'**
+  String topicCompareIgnoreFieldDone(String path);
+
+  /// No description provided for @topicComparePartitionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order within partitions'**
+  String get topicComparePartitionsTitle;
+
+  /// No description provided for @topicComparePartitionsNotPossible.
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked: A has {countA} partitions, B has {countB}.'**
+  String topicComparePartitionsNotPossible(String countA, String countB);
+
+  /// No description provided for @topicComparePartitionSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Partition {partition}: same sequence, {count} records'**
+  String topicComparePartitionSame(String partition, String count);
+
+  /// No description provided for @topicComparePartitionDiffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Partition {partition}: sequence differs, {countA} records in A, {countB} in B'**
+  String topicComparePartitionDiffers(
+    String partition,
+    String countA,
+    String countB,
+  );
+
+  /// No description provided for @topicComparePartitionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Partition {partition}: unknown, not fully read'**
+  String topicComparePartitionUnknown(String partition);
+
+  /// No description provided for @topicComparePartitionsAllSame.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} partitions have the same sequence.'**
+  String topicComparePartitionsAllSame(String count);
+
+  /// No description provided for @topicCompareKeylessSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Records without key: the same on both sides ({count})'**
+  String topicCompareKeylessSame(String count);
+
+  /// No description provided for @topicCompareKeylessDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Records without key differ: {countA} in A, {countB} in B'**
+  String topicCompareKeylessDiffer(String countA, String countB);
+
+  /// No description provided for @topicCompareKeylessUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Records without key: {countA} in A, {countB} in B, not fully compared'**
+  String topicCompareKeylessUnknown(String countA, String countB);
+
+  /// No description provided for @topicCompareSamplesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples'**
+  String get topicCompareSamplesTitle;
+
+  /// No description provided for @topicCompareSamplesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no keys in this group.'**
+  String get topicCompareSamplesNone;
+
+  /// No description provided for @topicCompareSamplesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total}'**
+  String topicCompareSamplesCount(String shown, String total);
+
+  /// No description provided for @topicCompareKeyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Key unknown, record no longer available'**
+  String get topicCompareKeyUnknown;
+
+  /// No description provided for @topicCompareRecordLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: partition {partition}, offset {offset}, {time}'**
+  String topicCompareRecordLocation(
+    String side,
+    String partition,
+    String offset,
+    String time,
+  );
+
+  /// No description provided for @topicCompareRecordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} records of this key'**
+  String topicCompareRecordCount(String count);
+
+  /// No description provided for @topicCompareRecordTombstone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tombstone (deleted)'**
+  String get topicCompareRecordTombstone;
+
+  /// No description provided for @topicCompareRecordGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This record is no longer available. It was removed by compaction or retention.'**
+  String get topicCompareRecordGone;
+
+  /// No description provided for @topicCompareRecordNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'This record was not loaded.'**
+  String get topicCompareRecordNotLoaded;
+
+  /// No description provided for @topicCompareMoreDifferences.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total} differing fields shown'**
+  String topicCompareMoreDifferences(String shown, String total);
+
+  /// No description provided for @topicCompareOpenMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open message'**
+  String get topicCompareOpenMessage;
+
+  /// No description provided for @topicCompareShowKeyRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Show records of this key'**
+  String get topicCompareShowKeyRecords;
+
+  /// No description provided for @topicCompareCopyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy location'**
+  String get topicCompareCopyLocation;
+
+  /// No description provided for @topicCompareLimitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Limits'**
+  String get topicCompareLimitsTitle;
+
+  /// No description provided for @topicCompareLimitKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared keys: {limit}'**
+  String topicCompareLimitKeys(String limit);
+
+  /// No description provided for @topicCompareLimitStructures.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded structures: {limit}'**
+  String topicCompareLimitStructures(String limit);
+
+  /// No description provided for @topicCompareLimitSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples per group: {limit}'**
+  String topicCompareLimitSamples(String limit);
+
+  /// No description provided for @topicCompareLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'reached'**
+  String get topicCompareLimitReached;
+
+  /// No description provided for @topicCompareLimitNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'not reached'**
+  String get topicCompareLimitNotReached;
+
+  /// No description provided for @topicCompareSettingsUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored fields: {paths}. Missing field and null equal: {nullEquals}.'**
+  String topicCompareSettingsUsed(String paths, String nullEquals);
+
+  /// No description provided for @topicCompareNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get topicCompareNone;
+
+  /// No description provided for @topicCompareYes.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get topicCompareYes;
+
+  /// No description provided for @topicCompareNo.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get topicCompareNo;
+
+  /// No description provided for @topicCompareSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison result saved'**
+  String get topicCompareSaved;
+
+  /// No description provided for @topicCompareSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The result could not be saved: {error}'**
+  String topicCompareSaveFailed(String error);
+
+  /// No description provided for @topicCompareLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison result loaded'**
+  String get topicCompareLoaded;
+
+  /// No description provided for @topicCompareNotAResult.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a comparison result.'**
+  String get topicCompareNotAResult;
+
+  /// No description provided for @topicCompareUnsupportedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'This comparison result uses an unsupported version ({version}).'**
+  String topicCompareUnsupportedVersion(String version);
+
+  /// No description provided for @topicCompareMalformed.
+  ///
+  /// In en, this message translates to:
+  /// **'This comparison result is damaged and could not be read.'**
+  String get topicCompareMalformed;
+
+  /// No description provided for @topicCompareStructureNoField.
+  ///
+  /// In en, this message translates to:
+  /// **'Single keys differ in structure, but every field exists on both sides with the same types.'**
+  String get topicCompareStructureNoField;
+
+  /// No description provided for @topicCompareOutdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'These topics are not at the same point in time'**
+  String get topicCompareOutdatedTitle;
+
+  /// No description provided for @topicCompareOutdatedTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest record: {older} from {olderTime}, {newer} from {newerTime}.'**
+  String topicCompareOutdatedTimes(
+    String older,
+    String olderTime,
+    String newer,
+    String newerTime,
+  );
+
+  /// No description provided for @topicCompareOutdatedEffect.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything written to {newer} since then appears as missing or different. This says nothing about whether both producers work the same.'**
+  String topicCompareOutdatedEffect(String newer);
+
+  /// No description provided for @topicCompareOutdatedNoRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'{older} has no records in the compared range, so every key of {newer} appears as missing. Comparing them does not make sense for this range.'**
+  String topicCompareOutdatedNoRecords(String older, String newer);
+
+  /// No description provided for @topicCompareVerdictIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete: the comparison ended before everything was read. The counts below are not a result.'**
+  String get topicCompareVerdictIncomplete;
 }
 
 class _AppLocalizationsDelegate

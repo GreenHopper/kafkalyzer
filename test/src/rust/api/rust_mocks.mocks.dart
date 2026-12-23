@@ -6,16 +6,16 @@
 
 import 'dart:async' as _i18;
 import 'dart:ffi' as _i16;
-import 'dart:typed_data' as _i21;
+import 'dart:typed_data' as _i22;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     as _i15;
 import 'package:kafkalyzer/src/rust/api/connection_diagnostics.dart' as _i7;
-import 'package:kafkalyzer/src/rust/api/diagnostics.dart' as _i22;
+import 'package:kafkalyzer/src/rust/api/diagnostics.dart' as _i23;
 import 'package:kafkalyzer/src/rust/api/filter_expr.dart' as _i13;
 import 'package:kafkalyzer/src/rust/api/headless_profiles.dart' as _i11;
-import 'package:kafkalyzer/src/rust/api/json_diff.dart' as _i20;
-import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart' as _i19;
+import 'package:kafkalyzer/src/rust/api/json_diff.dart' as _i21;
+import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart' as _i20;
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart' as _i9;
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart' as _i2;
 import 'package:kafkalyzer/src/rust/api/kafka_utils.dart' as _i5;
@@ -24,6 +24,7 @@ import 'package:kafkalyzer/src/rust/api/profile_crypto.dart' as _i6;
 import 'package:kafkalyzer/src/rust/api/profile_tools.dart' as _i12;
 import 'package:kafkalyzer/src/rust/api/report_compare.dart' as _i4;
 import 'package:kafkalyzer/src/rust/api/schema_registry.dart' as _i3;
+import 'package:kafkalyzer/src/rust/api/topic_compare.dart' as _i19;
 import 'package:kafkalyzer/src/rust/api/topic_config.dart' as _i8;
 import 'package:kafkalyzer/src/rust/frb_generated.dart' as _i14;
 import 'package:mockito/mockito.dart' as _i1;
@@ -317,6 +318,16 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
           as List<_i3.SubjectAssociationDto>);
 
   @override
+  void crateApiTopicCompareCancelTopicComparison({
+    required int? comparisonId,
+  }) => super.noSuchMethod(
+    Invocation.method(#crateApiTopicCompareCancelTopicComparison, [], {
+      #comparisonId: comparisonId,
+    }),
+    returnValueForMissingStub: null,
+  );
+
+  @override
   _i18.Future<_i3.SchemaCompatibilityResult>
   crateApiSchemaRegistryCheckSchemaCompatibility({
     required _i2.ClusterProfile? profile,
@@ -403,16 +414,51 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
           as _i18.Future<_i4.ReportComparison>);
 
   @override
-  _i18.Stream<_i19.KafkaMessage> crateApiKafkaConsumerConsumeWithFilter({
-    required _i19.ConsumeRequest? request,
+  _i18.Stream<_i19.TopicComparisonProgress>
+  crateApiTopicCompareCompareTopicContents({
+    required _i19.TopicComparisonRequest? request,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(#crateApiTopicCompareCompareTopicContents, [], {
+              #request: request,
+            }),
+            returnValue: _i18.Stream<_i19.TopicComparisonProgress>.empty(),
+          )
+          as _i18.Stream<_i19.TopicComparisonProgress>);
+
+  @override
+  _i19.CompactionRisk crateApiTopicCompareComparisonCompactionRisk({
+    String? cleanupPolicy,
+    int? minCompactionLagMs,
+    int? windowStartMs,
+    required int? nowMs,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #crateApiTopicCompareComparisonCompactionRisk,
+              [],
+              {
+                #cleanupPolicy: cleanupPolicy,
+                #minCompactionLagMs: minCompactionLagMs,
+                #windowStartMs: windowStartMs,
+                #nowMs: nowMs,
+              },
+            ),
+            returnValue: _i19.CompactionRisk.notCompacted,
+          )
+          as _i19.CompactionRisk);
+
+  @override
+  _i18.Stream<_i20.KafkaMessage> crateApiKafkaConsumerConsumeWithFilter({
+    required _i20.ConsumeRequest? request,
   }) =>
       (super.noSuchMethod(
             Invocation.method(#crateApiKafkaConsumerConsumeWithFilter, [], {
               #request: request,
             }),
-            returnValue: _i18.Stream<_i19.KafkaMessage>.empty(),
+            returnValue: _i18.Stream<_i20.KafkaMessage>.empty(),
           )
-          as _i18.Stream<_i19.KafkaMessage>);
+          as _i18.Stream<_i20.KafkaMessage>);
 
   @override
   _i18.Future<_i5.ClientConfig> crateApiKafkaUtilsCreateConfig({
@@ -521,8 +567,8 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
           as _i18.Future<_i7.ConnectionDiagnosis>);
 
   @override
-  _i18.Future<List<_i20.JsonDiffResult>> crateApiJsonDiffDiffJsonBatch({
-    required List<_i20.JsonDiffRequest>? requests,
+  _i18.Future<List<_i21.JsonDiffResult>> crateApiJsonDiffDiffJsonBatch({
+    required List<_i21.JsonDiffRequest>? requests,
     int? maxEntries,
   }) =>
       (super.noSuchMethod(
@@ -530,11 +576,11 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
               #requests: requests,
               #maxEntries: maxEntries,
             }),
-            returnValue: _i18.Future<List<_i20.JsonDiffResult>>.value(
-              <_i20.JsonDiffResult>[],
+            returnValue: _i18.Future<List<_i21.JsonDiffResult>>.value(
+              <_i21.JsonDiffResult>[],
             ),
           )
-          as _i18.Future<List<_i20.JsonDiffResult>>);
+          as _i18.Future<List<_i21.JsonDiffResult>>);
 
   @override
   _i8.TopicConfigDiff crateApiTopicConfigDiffTopicConfigs({
@@ -778,7 +824,7 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
           as _i18.Future<String>);
 
   @override
-  _i18.Future<_i21.Int32List> crateApiSchemaRegistryFetchSchemaVersions({
+  _i18.Future<_i22.Int32List> crateApiSchemaRegistryFetchSchemaVersions({
     required _i2.ClusterProfile? profile,
     required String? subject,
   }) =>
@@ -787,9 +833,9 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
               #profile: profile,
               #subject: subject,
             }),
-            returnValue: _i18.Future<_i21.Int32List>.value(_i21.Int32List(0)),
+            returnValue: _i18.Future<_i22.Int32List>.value(_i22.Int32List(0)),
           )
-          as _i18.Future<_i21.Int32List>);
+          as _i18.Future<_i22.Int32List>);
 
   @override
   _i18.Future<String?> crateApiSchemaRegistryFetchSubjectCompatibility({
@@ -987,8 +1033,8 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
           as _i18.Future<void>);
 
   @override
-  _i18.Stream<_i22.RustLogRecord> crateApiDiagnosticsInitRustLogging({
-    required _i22.RustLogLevel? maxLevel,
+  _i18.Stream<_i23.RustLogRecord> crateApiDiagnosticsInitRustLogging({
+    required _i23.RustLogLevel? maxLevel,
     required String? logFilePath,
   }) =>
       (super.noSuchMethod(
@@ -996,9 +1042,9 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
               #maxLevel: maxLevel,
               #logFilePath: logFilePath,
             }),
-            returnValue: _i18.Stream<_i22.RustLogRecord>.empty(),
+            returnValue: _i18.Stream<_i23.RustLogRecord>.empty(),
           )
-          as _i18.Stream<_i22.RustLogRecord>);
+          as _i18.Stream<_i23.RustLogRecord>);
 
   @override
   _i18.Future<_i10.LocalSchemaInfo> crateApiLocalSchemaInspectLocalSchema({
@@ -1024,6 +1070,20 @@ class MockKafkalyzerRustLibApi extends _i1.Mock
             ),
           )
           as _i18.Future<_i10.LocalSchemaInfo>);
+
+  @override
+  List<String> crateApiTopicCompareInvalidComparisonIgnorePaths({
+    required List<String>? paths,
+  }) =>
+      (super.noSuchMethod(
+            Invocation.method(
+              #crateApiTopicCompareInvalidComparisonIgnorePaths,
+              [],
+              {#paths: paths},
+            ),
+            returnValue: <String>[],
+          )
+          as List<String>);
 
   @override
   _i18.Future<_i10.LocalSchemaModeDto>

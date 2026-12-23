@@ -125,13 +125,13 @@ The Explorer tab bar SHALL display all open tab sessions and visually distinguis
 
 ### Requirement: Independent Tab Closure and Resource Cleanup
 
-The system SHALL allow closing individual topic tab sessions independently, disposing only the closed tab's streaming and analysis resources while keeping other open tabs intact. When a tab has an active search stream or an active analysis scan, the system SHALL require explicit user confirmation before closing.
+The system SHALL allow closing individual topic tab sessions independently, disposing only the closed tab's streaming, analysis and comparison resources while keeping other open tabs intact. When a tab has an active search stream, an active analysis scan or an active comparison scan, the system SHALL require explicit user confirmation before closing.
 
 #### Scenario: Closing a tab with no active operations
 
-- **WHEN** the user clicks the close button on a tab that has no active search stream and no active analysis scan
+- **WHEN** the user clicks the close button on a tab that has no active search stream, no active analysis scan and no active comparison scan
 - **THEN** the system SHALL close the tab immediately without showing a confirmation dialog
-- **AND** the system SHALL terminate that tab's streaming and analysis controllers and remove the tab from the tab bar
+- **AND** the system SHALL terminate that tab's streaming, analysis and comparison controllers and remove the tab from the tab bar
 
 #### Scenario: Closing a tab with an active search or analysis
 
@@ -140,6 +140,18 @@ The system SHALL allow closing individual topic tab sessions independently, disp
 - **AND** the dialog SHALL offer the user the choice to confirm closing (which cancels the operation and closes the tab) or to cancel the close action (which keeps the tab open and the operation running)
 - **AND** if the user confirms, the system SHALL stop the running operation, dispose the tab's controllers, and remove the tab from the tab bar
 - **AND** if the user cancels, the tab SHALL remain open and the operation SHALL continue running
+
+#### Scenario: Closing a tab with an active comparison
+
+- **WHEN** the user clicks the close button on a tab that has an active comparison scan
+- **THEN** the system SHALL display the same confirmation dialog as for a running search or analysis
+- **AND** if the user confirms, the system SHALL stop reading both topics, dispose the tab's controllers, and remove the tab from the tab bar
+- **AND** if the user cancels, the tab SHALL remain open and the comparison SHALL continue running
+
+#### Scenario: Running comparison is visible on the tab
+
+- **WHEN** a comparison scan is running in a tab that is not selected
+- **THEN** the tab SHALL show the same running indicator as for a running analysis
 
 #### Scenario: Closing one of multiple tabs for the same topic
 

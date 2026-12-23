@@ -144,4 +144,35 @@ void main() {
       expect(fakeMetadata.fetchTopicsCalls, 0);
     },
   );
+
+  testWidgets('rejects the open topic when a message for it is given', (
+    tester,
+  ) async {
+    final current = _profile('prod');
+    await tester.pumpWidget(
+      _wrap(
+        TopicConfigCompareDialog(
+          currentProfile: current,
+          openTopicName: 'orders',
+          clusters: [current],
+          title: 'Compare content with',
+          sameTopicMessage: 'Not with itself.',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Compare content with'), findsOneWidget);
+    expect(find.text('Not with itself.'), findsNothing);
+
+    FilledButton submit() => tester.widget(find.byType(FilledButton));
+    await tester.enterText(find.byType(TextField).last, 'orders');
+    await tester.pump();
+    expect(find.text('Not with itself.'), findsOneWidget);
+    expect(submit().onPressed, isNull);
+
+    await tester.enterText(find.byType(TextField).last, 'orders-new');
+    await tester.pump();
+    expect(find.text('Not with itself.'), findsNothing);
+    expect(submit().onPressed, isNotNull);
+  });
 }

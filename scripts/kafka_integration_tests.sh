@@ -233,6 +233,71 @@ kafka_it_seed_spike_oversize_33k() {
   fi
 }
 
+kafka_it_seed_keyed_records() {
+  # Usage: kafka_it_seed_keyed_records <topic> <partitions> <record count>
+  # Reads "key|value" lines from stdin; NULL is a missing key or a tombstone.
+  # An existing topic with the expected record count is reused.
+  local topic="$1" partitions="$2" expected="$3"
+  local records total
+  records="$(cat)"
+  kafka_it_ensure_topic "$topic" "$partitions"
+  kafka_it_check_partition_count "$topic" "$partitions"
+  total="$(kafka_it_end_offsets "$topic" | awk -F: '{ n += $2 } END { print n + 0 }')"
+  if [[ "$total" == "0" ]]; then
+    kafka_it_exec_i kafka-console-producer \
+      --bootstrap-server "$KAFKA_IT_BOOTSTRAP" \
+      --topic "$topic" \
+      --property parse.key=true \
+      --property "key.separator=|" \
+      --property null.marker=NULL >/dev/null <<<"$records"
+    total="$(kafka_it_end_offsets "$topic" | awk -F: '{ n += $2 } END { print n + 0 }')"
+  fi
+  if [[ "$total" != "$expected" ]]; then
+    kafka_it_shape_fail "$topic" "expected $expected records, got '${total:-unknown}'"
+  fi
+}
+
+kafka_it_seed_analysis_spread_6p() {
+  local n
+  for n in $(seq 1 6000); do
+    echo "k$n|{\"n\":$n}"
+  done | kafka_it_seed_keyed_records "analysis-spread-6p" 6 6000
+}
+
+# Two topics that differ in one key per difference class (topic comparison).
+kafka_it_seed_compare_topics() {
+  kafka_it_seed_keyed_records "compare-a" 1 13 <<'RECORDS'
+same|{"v":1}
+only-a|{"v":1}
+value|{"v":1}
+structure|{"v":1,"legacy":"x"}
+gone|{"v":1}
+gone|NULL
+NULL|{"v":0}
+missing-step|{"v":1}
+missing-step|{"v":2}
+missing-step|{"v":3}
+swapped|{"v":1}
+swapped|{"v":2}
+swapped|{"v":3}
+RECORDS
+  kafka_it_seed_keyed_records "compare-b" 1 13 <<'RECORDS'
+same|{ "v": 1.0 }
+only-b|{"v":1}
+value|{"v":2}
+structure|{"v":1}
+gone|{"v":1}
+gone|NULL
+NULL|{"v":0}
+missing-step|{"v":1}
+missing-step|{"v":3}
+swapped|{"v":2}
+swapped|{"v":1}
+swapped|{"v":3}
+only-b|{"v":2}
+RECORDS
+}
+
 kafka_it_seed_and_check() {
   kafka_it_seed_spike_t_000
   kafka_it_seed_spike_offset_dist_60p
@@ -240,6 +305,8 @@ kafka_it_seed_and_check() {
   kafka_it_seed_spike_oversize_33k
   kafka_it_seed_lag_spike
   kafka_it_seed_lag_spike_g
+  kafka_it_seed_analysis_spread_6p
+  kafka_it_seed_compare_topics
 }
 
 kafka_it_write_snapshot() {
@@ -248,7 +315,8 @@ kafka_it_write_snapshot() {
   tmp="$(mktemp)"
   {
     local t
-    for t in spike-t-000 spike-offset-dist-60p spike-tx-12 spike-oversize-33k lag-spike; do
+    for t in spike-t-000 spike-offset-dist-60p spike-tx-12 spike-oversize-33k lag-spike \
+      analysis-spread-6p compare-a compare-b; do
       echo "offsets:$t"
       if ! kafka_it_kafka kafka-get-offsets --topic "$t" >"$tmp" 2>"$tmp.err"; then
         err="$(tr '\n' ' ' <"$tmp.err" 2>/dev/null || true)"

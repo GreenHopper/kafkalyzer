@@ -23,6 +23,7 @@ import 'api/profile_crypto.dart';
 import 'api/profile_tools.dart';
 import 'api/report_compare.dart';
 import 'api/schema_registry.dart';
+import 'api/topic_compare.dart';
 import 'api/topic_config.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -79,6 +80,10 @@ abstract class KafkalyzerRustLibApiImplPlatform
   dco_decode_StreamSink_topic_analysis_progress_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<TopicComparisonProgress>
+  dco_decode_StreamSink_topic_comparison_progress_Sse(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -126,6 +131,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ClusterProfile dco_decode_box_autoadd_cluster_profile(dynamic raw);
+
+  @protected
+  ComparisonSideId dco_decode_box_autoadd_comparison_side_id(dynamic raw);
 
   @protected
   ConsumeRequest dco_decode_box_autoadd_consume_request(dynamic raw);
@@ -204,9 +212,15 @@ abstract class KafkalyzerRustLibApiImplPlatform
   PartitionTimestamp dco_decode_box_autoadd_partition_timestamp(dynamic raw);
 
   @protected
+  SampleRecord dco_decode_box_autoadd_sample_record(dynamic raw);
+
+  @protected
   SchemaFieldModelDto dco_decode_box_autoadd_schema_field_model_dto(
     dynamic raw,
   );
+
+  @protected
+  SequenceReason dco_decode_box_autoadd_sequence_reason(dynamic raw);
 
   @protected
   SharedProfilesSyncRequest dco_decode_box_autoadd_shared_profiles_sync_request(
@@ -228,6 +242,16 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   TopicAnalysisReport dco_decode_box_autoadd_topic_analysis_report(dynamic raw);
+
+  @protected
+  TopicComparisonReport dco_decode_box_autoadd_topic_comparison_report(
+    dynamic raw,
+  );
+
+  @protected
+  TopicComparisonRequest dco_decode_box_autoadd_topic_comparison_request(
+    dynamic raw,
+  );
 
   @protected
   TopicConfigEntry dco_decode_box_autoadd_topic_config_entry(dynamic raw);
@@ -262,6 +286,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   BundleCryptoResult dco_decode_bundle_crypto_result(dynamic raw);
 
   @protected
+  ClassCounts dco_decode_class_counts(dynamic raw);
+
+  @protected
   ClientPropertiesPreview dco_decode_client_properties_preview(dynamic raw);
 
   @protected
@@ -272,6 +299,36 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ClusterProfile dco_decode_cluster_profile(dynamic raw);
+
+  @protected
+  CompactionRisk dco_decode_compaction_risk(dynamic raw);
+
+  @protected
+  ComparisonDepth dco_decode_comparison_depth(dynamic raw);
+
+  @protected
+  ComparisonLimit dco_decode_comparison_limit(dynamic raw);
+
+  @protected
+  ComparisonLimitKind dco_decode_comparison_limit_kind(dynamic raw);
+
+  @protected
+  ComparisonPhase dco_decode_comparison_phase(dynamic raw);
+
+  @protected
+  ComparisonSample dco_decode_comparison_sample(dynamic raw);
+
+  @protected
+  ComparisonSideId dco_decode_comparison_side_id(dynamic raw);
+
+  @protected
+  ComparisonSideProgress dco_decode_comparison_side_progress(dynamic raw);
+
+  @protected
+  ComparisonSideSummary dco_decode_comparison_side_summary(dynamic raw);
+
+  @protected
+  ComparisonVerdict dco_decode_comparison_verdict(dynamic raw);
 
   @protected
   ConnectionDiagnosis dco_decode_connection_diagnosis(dynamic raw);
@@ -300,6 +357,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   DiagnosisStage dco_decode_diagnosis_stage(dynamic raw);
 
   @protected
+  DifferenceClass dco_decode_difference_class(dynamic raw);
+
+  @protected
   DuplicateAnalysisResult dco_decode_duplicate_analysis_result(dynamic raw);
 
   @protected
@@ -316,6 +376,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   FieldDelta dco_decode_field_delta(dynamic raw);
+
+  @protected
+  FieldDifference dco_decode_field_difference(dynamic raw);
+
+  @protected
+  FieldDifferenceKind dco_decode_field_difference_kind(dynamic raw);
 
   @protected
   FieldNoteDto dco_decode_field_note_dto(dynamic raw);
@@ -361,6 +427,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   FramingDto dco_decode_framing_dto(dynamic raw);
+
+  @protected
+  FrequentField dco_decode_frequent_field(dynamic raw);
 
   @protected
   HourBucket dco_decode_hour_bucket(dynamic raw);
@@ -421,6 +490,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   List<ClusterProfile> dco_decode_list_cluster_profile(dynamic raw);
 
   @protected
+  List<ComparisonLimit> dco_decode_list_comparison_limit(dynamic raw);
+
+  @protected
+  List<ComparisonSample> dco_decode_list_comparison_sample(dynamic raw);
+
+  @protected
   List<ConsumerGroupLag> dco_decode_list_consumer_group_lag(dynamic raw);
 
   @protected
@@ -431,6 +506,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<FieldDelta> dco_decode_list_field_delta(dynamic raw);
+
+  @protected
+  List<FieldDifference> dco_decode_list_field_difference(dynamic raw);
 
   @protected
   List<FieldOccurrence> dco_decode_list_field_occurrence(dynamic raw);
@@ -445,6 +523,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<FilterScalarDto> dco_decode_list_filter_scalar_dto(dynamic raw);
+
+  @protected
+  List<FrequentField> dco_decode_list_frequent_field(dynamic raw);
 
   @protected
   List<HourBucket> dco_decode_list_hour_bucket(dynamic raw);
@@ -481,6 +562,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<PartitionRow> dco_decode_list_partition_row(dynamic raw);
+
+  @protected
+  List<PartitionSequence> dco_decode_list_partition_sequence(dynamic raw);
 
   @protected
   List<PartitionTimeProbe> dco_decode_list_partition_time_probe(dynamic raw);
@@ -528,6 +612,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<StageResult> dco_decode_list_stage_result(dynamic raw);
+
+  @protected
+  List<StructureField> dco_decode_list_structure_field(dynamic raw);
 
   @protected
   List<SubjectAssociationDto> dco_decode_list_subject_association_dto(
@@ -624,6 +711,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  ComparisonSideId? dco_decode_opt_box_autoadd_comparison_side_id(dynamic raw);
+
+  @protected
   DiagnosisHint? dco_decode_opt_box_autoadd_diagnosis_hint(dynamic raw);
 
   @protected
@@ -698,9 +788,15 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  SampleRecord? dco_decode_opt_box_autoadd_sample_record(dynamic raw);
+
+  @protected
   SchemaFieldModelDto? dco_decode_opt_box_autoadd_schema_field_model_dto(
     dynamic raw,
   );
+
+  @protected
+  SequenceReason? dco_decode_opt_box_autoadd_sequence_reason(dynamic raw);
 
   @protected
   SizePercentiles? dco_decode_opt_box_autoadd_size_percentiles(dynamic raw);
@@ -712,6 +808,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   TopicAnalysisReport? dco_decode_opt_box_autoadd_topic_analysis_report(
+    dynamic raw,
+  );
+
+  @protected
+  TopicComparisonReport? dco_decode_opt_box_autoadd_topic_comparison_report(
     dynamic raw,
   );
 
@@ -749,6 +850,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   List<KafkaHeader>? dco_decode_opt_list_kafka_header(dynamic raw);
 
   @protected
+  List<PartitionSequence>? dco_decode_opt_list_partition_sequence(dynamic raw);
+
+  @protected
   Int32List? dco_decode_opt_list_prim_i_32_strict(dynamic raw);
 
   @protected
@@ -773,6 +877,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   PartitionRow dco_decode_partition_row(dynamic raw);
+
+  @protected
+  PartitionSequence dco_decode_partition_sequence(dynamic raw);
+
+  @protected
+  PartitionSequenceResult dco_decode_partition_sequence_result(dynamic raw);
 
   @protected
   PartitionTimeProbe dco_decode_partition_time_probe(dynamic raw);
@@ -804,6 +914,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   RustLogRecord dco_decode_rust_log_record(dynamic raw);
 
   @protected
+  SampleRecord dco_decode_sample_record(dynamic raw);
+
+  @protected
+  SampleRecordState dco_decode_sample_record_state(dynamic raw);
+
+  @protected
   SchemaCompatibilityResult dco_decode_schema_compatibility_result(dynamic raw);
 
   @protected
@@ -831,6 +947,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   SearchScope dco_decode_search_scope(dynamic raw);
+
+  @protected
+  SequenceReason dco_decode_sequence_reason(dynamic raw);
+
+  @protected
+  SequenceReasonCounts dco_decode_sequence_reason_counts(dynamic raw);
 
   @protected
   ServerCheck dco_decode_server_check(dynamic raw);
@@ -865,6 +987,15 @@ abstract class KafkalyzerRustLibApiImplPlatform
   StepState dco_decode_step_state(dynamic raw);
 
   @protected
+  StructureDifferenceKind dco_decode_structure_difference_kind(dynamic raw);
+
+  @protected
+  StructureField dco_decode_structure_field(dynamic raw);
+
+  @protected
+  StructureSummary dco_decode_structure_summary(dynamic raw);
+
+  @protected
   SubjectAssociationDto dco_decode_subject_association_dto(dynamic raw);
 
   @protected
@@ -896,6 +1027,21 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   TopicAnalysisReport dco_decode_topic_analysis_report(dynamic raw);
+
+  @protected
+  TopicComparisonOptions dco_decode_topic_comparison_options(dynamic raw);
+
+  @protected
+  TopicComparisonProgress dco_decode_topic_comparison_progress(dynamic raw);
+
+  @protected
+  TopicComparisonReport dco_decode_topic_comparison_report(dynamic raw);
+
+  @protected
+  TopicComparisonRequest dco_decode_topic_comparison_request(dynamic raw);
+
+  @protected
+  TopicComparisonSide dco_decode_topic_comparison_side(dynamic raw);
 
   @protected
   TopicConfigAvailability dco_decode_topic_config_availability(dynamic raw);
@@ -1021,6 +1167,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  RustStreamSink<TopicComparisonProgress>
+  sse_decode_StreamSink_topic_comparison_progress_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -1082,6 +1234,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ClusterProfile sse_decode_box_autoadd_cluster_profile(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ComparisonSideId sse_decode_box_autoadd_comparison_side_id(
     SseDeserializer deserializer,
   );
 
@@ -1186,7 +1343,17 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  SampleRecord sse_decode_box_autoadd_sample_record(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchemaFieldModelDto sse_decode_box_autoadd_schema_field_model_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SequenceReason sse_decode_box_autoadd_sequence_reason(
     SseDeserializer deserializer,
   );
 
@@ -1212,6 +1379,16 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   TopicAnalysisReport sse_decode_box_autoadd_topic_analysis_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonReport sse_decode_box_autoadd_topic_comparison_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonRequest sse_decode_box_autoadd_topic_comparison_request(
     SseDeserializer deserializer,
   );
 
@@ -1260,6 +1437,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  ClassCounts sse_decode_class_counts(SseDeserializer deserializer);
+
+  @protected
   ClientPropertiesPreview sse_decode_client_properties_preview(
     SseDeserializer deserializer,
   );
@@ -1274,6 +1454,42 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   ClusterProfile sse_decode_cluster_profile(SseDeserializer deserializer);
+
+  @protected
+  CompactionRisk sse_decode_compaction_risk(SseDeserializer deserializer);
+
+  @protected
+  ComparisonDepth sse_decode_comparison_depth(SseDeserializer deserializer);
+
+  @protected
+  ComparisonLimit sse_decode_comparison_limit(SseDeserializer deserializer);
+
+  @protected
+  ComparisonLimitKind sse_decode_comparison_limit_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ComparisonPhase sse_decode_comparison_phase(SseDeserializer deserializer);
+
+  @protected
+  ComparisonSample sse_decode_comparison_sample(SseDeserializer deserializer);
+
+  @protected
+  ComparisonSideId sse_decode_comparison_side_id(SseDeserializer deserializer);
+
+  @protected
+  ComparisonSideProgress sse_decode_comparison_side_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ComparisonSideSummary sse_decode_comparison_side_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ComparisonVerdict sse_decode_comparison_verdict(SseDeserializer deserializer);
 
   @protected
   ConnectionDiagnosis sse_decode_connection_diagnosis(
@@ -1306,6 +1522,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   DiagnosisStage sse_decode_diagnosis_stage(SseDeserializer deserializer);
 
   @protected
+  DifferenceClass sse_decode_difference_class(SseDeserializer deserializer);
+
+  @protected
   DuplicateAnalysisResult sse_decode_duplicate_analysis_result(
     SseDeserializer deserializer,
   );
@@ -1330,6 +1549,14 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   FieldDelta sse_decode_field_delta(SseDeserializer deserializer);
+
+  @protected
+  FieldDifference sse_decode_field_difference(SseDeserializer deserializer);
+
+  @protected
+  FieldDifferenceKind sse_decode_field_difference_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FieldNoteDto sse_decode_field_note_dto(SseDeserializer deserializer);
@@ -1381,6 +1608,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   FramingDto sse_decode_framing_dto(SseDeserializer deserializer);
+
+  @protected
+  FrequentField sse_decode_frequent_field(SseDeserializer deserializer);
 
   @protected
   HourBucket sse_decode_hour_bucket(SseDeserializer deserializer);
@@ -1449,6 +1679,16 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  List<ComparisonLimit> sse_decode_list_comparison_limit(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ComparisonSample> sse_decode_list_comparison_sample(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ConsumerGroupLag> sse_decode_list_consumer_group_lag(
     SseDeserializer deserializer,
   );
@@ -1467,6 +1707,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
   List<FieldDelta> sse_decode_list_field_delta(SseDeserializer deserializer);
 
   @protected
+  List<FieldDifference> sse_decode_list_field_difference(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<FieldOccurrence> sse_decode_list_field_occurrence(
     SseDeserializer deserializer,
   );
@@ -1483,6 +1728,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<FilterScalarDto> sse_decode_list_filter_scalar_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<FrequentField> sse_decode_list_frequent_field(
     SseDeserializer deserializer,
   );
 
@@ -1533,6 +1783,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<PartitionRow> sse_decode_list_partition_row(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PartitionSequence> sse_decode_list_partition_sequence(
     SseDeserializer deserializer,
   );
 
@@ -1588,6 +1843,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   List<StageResult> sse_decode_list_stage_result(SseDeserializer deserializer);
+
+  @protected
+  List<StructureField> sse_decode_list_structure_field(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<SubjectAssociationDto> sse_decode_list_subject_association_dto(
@@ -1714,6 +1974,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  ComparisonSideId? sse_decode_opt_box_autoadd_comparison_side_id(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DiagnosisHint? sse_decode_opt_box_autoadd_diagnosis_hint(
     SseDeserializer deserializer,
   );
@@ -1804,7 +2069,17 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  SampleRecord? sse_decode_opt_box_autoadd_sample_record(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SchemaFieldModelDto? sse_decode_opt_box_autoadd_schema_field_model_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SequenceReason? sse_decode_opt_box_autoadd_sequence_reason(
     SseDeserializer deserializer,
   );
 
@@ -1820,6 +2095,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   TopicAnalysisReport? sse_decode_opt_box_autoadd_topic_analysis_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonReport? sse_decode_opt_box_autoadd_topic_comparison_report(
     SseDeserializer deserializer,
   );
 
@@ -1863,6 +2143,11 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  List<PartitionSequence>? sse_decode_opt_list_partition_sequence(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Int32List? sse_decode_opt_list_prim_i_32_strict(SseDeserializer deserializer);
 
   @protected
@@ -1893,6 +2178,14 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   PartitionRow sse_decode_partition_row(SseDeserializer deserializer);
+
+  @protected
+  PartitionSequence sse_decode_partition_sequence(SseDeserializer deserializer);
+
+  @protected
+  PartitionSequenceResult sse_decode_partition_sequence_result(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PartitionTimeProbe sse_decode_partition_time_probe(
@@ -1930,6 +2223,14 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   RustLogRecord sse_decode_rust_log_record(SseDeserializer deserializer);
+
+  @protected
+  SampleRecord sse_decode_sample_record(SseDeserializer deserializer);
+
+  @protected
+  SampleRecordState sse_decode_sample_record_state(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SchemaCompatibilityResult sse_decode_schema_compatibility_result(
@@ -1971,6 +2272,14 @@ abstract class KafkalyzerRustLibApiImplPlatform
   SearchScope sse_decode_search_scope(SseDeserializer deserializer);
 
   @protected
+  SequenceReason sse_decode_sequence_reason(SseDeserializer deserializer);
+
+  @protected
+  SequenceReasonCounts sse_decode_sequence_reason_counts(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ServerCheck sse_decode_server_check(SseDeserializer deserializer);
 
   @protected
@@ -2009,6 +2318,17 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   StepState sse_decode_step_state(SseDeserializer deserializer);
+
+  @protected
+  StructureDifferenceKind sse_decode_structure_difference_kind(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  StructureField sse_decode_structure_field(SseDeserializer deserializer);
+
+  @protected
+  StructureSummary sse_decode_structure_summary(SseDeserializer deserializer);
 
   @protected
   SubjectAssociationDto sse_decode_subject_association_dto(
@@ -2054,6 +2374,31 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   TopicAnalysisReport sse_decode_topic_analysis_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonOptions sse_decode_topic_comparison_options(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonProgress sse_decode_topic_comparison_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonReport sse_decode_topic_comparison_report(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonRequest sse_decode_topic_comparison_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopicComparisonSide sse_decode_topic_comparison_side(
     SseDeserializer deserializer,
   );
 
@@ -2217,6 +2562,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_StreamSink_topic_comparison_progress_Sse(
+    RustStreamSink<TopicComparisonProgress> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -2288,6 +2639,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_box_autoadd_cluster_profile(
     ClusterProfile self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_comparison_side_id(
+    ComparisonSideId self,
     SseSerializer serializer,
   );
 
@@ -2412,8 +2769,20 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_box_autoadd_sample_record(
+    SampleRecord self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_schema_field_model_dto(
     SchemaFieldModelDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sequence_reason(
+    SequenceReason self,
     SseSerializer serializer,
   );
 
@@ -2444,6 +2813,18 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_box_autoadd_topic_analysis_report(
     TopicAnalysisReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_topic_comparison_report(
+    TopicComparisonReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_topic_comparison_request(
+    TopicComparisonRequest self,
     SseSerializer serializer,
   );
 
@@ -2502,6 +2883,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_class_counts(ClassCounts self, SseSerializer serializer);
+
+  @protected
   void sse_encode_client_properties_preview(
     ClientPropertiesPreview self,
     SseSerializer serializer,
@@ -2522,6 +2906,66 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_cluster_profile(
     ClusterProfile self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_compaction_risk(
+    CompactionRisk self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_depth(
+    ComparisonDepth self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_limit(
+    ComparisonLimit self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_limit_kind(
+    ComparisonLimitKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_phase(
+    ComparisonPhase self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_sample(
+    ComparisonSample self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_side_id(
+    ComparisonSideId self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_side_progress(
+    ComparisonSideProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_side_summary(
+    ComparisonSideSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_comparison_verdict(
+    ComparisonVerdict self,
     SseSerializer serializer,
   );
 
@@ -2571,6 +3015,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_difference_class(
+    DifferenceClass self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_duplicate_analysis_result(
     DuplicateAnalysisResult self,
     SseSerializer serializer,
@@ -2599,6 +3049,18 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   void sse_encode_field_delta(FieldDelta self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_field_difference(
+    FieldDifference self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_field_difference_kind(
+    FieldDifferenceKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_field_note_dto(FieldNoteDto self, SseSerializer serializer);
@@ -2674,6 +3136,9 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   void sse_encode_framing_dto(FramingDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_frequent_field(FrequentField self, SseSerializer serializer);
 
   @protected
   void sse_encode_hour_bucket(HourBucket self, SseSerializer serializer);
@@ -2754,6 +3219,18 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_list_comparison_limit(
+    List<ComparisonLimit> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_comparison_sample(
+    List<ComparisonSample> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_consumer_group_lag(
     List<ConsumerGroupLag> self,
     SseSerializer serializer,
@@ -2778,6 +3255,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_list_field_difference(
+    List<FieldDifference> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_field_occurrence(
     List<FieldOccurrence> self,
     SseSerializer serializer,
@@ -2798,6 +3281,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_list_filter_scalar_dto(
     List<FilterScalarDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_frequent_field(
+    List<FrequentField> self,
     SseSerializer serializer,
   );
 
@@ -2867,6 +3356,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_list_partition_row(
     List<PartitionRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_partition_sequence(
+    List<PartitionSequence> self,
     SseSerializer serializer,
   );
 
@@ -2942,6 +3437,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_list_stage_result(
     List<StageResult> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_structure_field(
+    List<StructureField> self,
     SseSerializer serializer,
   );
 
@@ -3102,6 +3603,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_comparison_side_id(
+    ComparisonSideId? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_diagnosis_hint(
     DiagnosisHint? self,
     SseSerializer serializer,
@@ -3210,8 +3717,20 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sample_record(
+    SampleRecord? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_schema_field_model_dto(
     SchemaFieldModelDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_sequence_reason(
+    SequenceReason? self,
     SseSerializer serializer,
   );
 
@@ -3230,6 +3749,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_opt_box_autoadd_topic_analysis_report(
     TopicAnalysisReport? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_topic_comparison_report(
+    TopicComparisonReport? self,
     SseSerializer serializer,
   );
 
@@ -3279,6 +3804,12 @@ abstract class KafkalyzerRustLibApiImplPlatform
   );
 
   @protected
+  void sse_encode_opt_list_partition_sequence(
+    List<PartitionSequence>? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_list_prim_i_32_strict(
     Int32List? self,
     SseSerializer serializer,
@@ -3322,6 +3853,18 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   void sse_encode_partition_row(PartitionRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_partition_sequence(
+    PartitionSequence self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_partition_sequence_result(
+    PartitionSequenceResult self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_partition_time_probe(
@@ -3372,6 +3915,15 @@ abstract class KafkalyzerRustLibApiImplPlatform
   void sse_encode_rust_log_record(RustLogRecord self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sample_record(SampleRecord self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sample_record_state(
+    SampleRecordState self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_schema_compatibility_result(
     SchemaCompatibilityResult self,
     SseSerializer serializer,
@@ -3420,6 +3972,18 @@ abstract class KafkalyzerRustLibApiImplPlatform
   void sse_encode_search_scope(SearchScope self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sequence_reason(
+    SequenceReason self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_sequence_reason_counts(
+    SequenceReasonCounts self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_server_check(ServerCheck self, SseSerializer serializer);
 
   @protected
@@ -3466,6 +4030,24 @@ abstract class KafkalyzerRustLibApiImplPlatform
 
   @protected
   void sse_encode_step_state(StepState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_structure_difference_kind(
+    StructureDifferenceKind self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_structure_field(
+    StructureField self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_structure_summary(
+    StructureSummary self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_subject_association_dto(
@@ -3530,6 +4112,36 @@ abstract class KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_topic_analysis_report(
     TopicAnalysisReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topic_comparison_options(
+    TopicComparisonOptions self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topic_comparison_progress(
+    TopicComparisonProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topic_comparison_report(
+    TopicComparisonReport self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topic_comparison_request(
+    TopicComparisonRequest self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topic_comparison_side(
+    TopicComparisonSide self,
     SseSerializer serializer,
   );
 

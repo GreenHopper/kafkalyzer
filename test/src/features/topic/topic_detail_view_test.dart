@@ -6,6 +6,7 @@ import 'package:kafkalyzer/src/features/cluster/presentation/controllers/active_
 import 'package:kafkalyzer/src/features/cluster/domain/connection_error.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_comparison_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
@@ -27,6 +28,8 @@ import 'package:kafkalyzer/src/features/scripting/presentation/controllers/scrip
 import 'package:kafkalyzer/src/features/scripting/domain/script.dart';
 import 'package:kafkalyzer/src/features/search/presentation/controllers/multi_search_controller.dart';
 import 'package:kafkalyzer/src/features/search/presentation/widgets/topic_search_bar.dart';
+
+import 'comparison_test_data.dart';
 
 class FakeActiveConnectionController extends ChangeNotifier
     implements ActiveConnectionController {
@@ -1227,6 +1230,48 @@ void main() {
     },
   );
 
+  testWidgets('Compare mode shows the comparison and guards a running one', (
+    tester,
+  ) async {
+    final harness = ComparisonHarness();
+    fakeTopicController.views.comparisonController = harness.controller;
+    const topic = TopicMetadata(
+      name: 'orders-old',
+      partitionCount: 1,
+      replicationFactor: 1,
+    );
+    fakeActiveController.topic = topic;
+    fakeActiveController.activeProfile = oldTopic.profile;
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: TopicDetailView(topic: topic, profile: oldTopic.profile),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byTooltip('Compare the content with another topic'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose topic to compare with'), findsOneWidget);
+
+    await harness.controller.selectSideB(oldTopic, newTopic);
+    await harness.controller.compare(oldTopic);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close Tab'));
+    await tester.pump();
+    expect(find.text('Operation in Progress'), findsOneWidget);
+  });
+
   testWidgets(
     'schema tag shows Protobuf, mixed key/value, not loaded, and failed states',
     (tester) async {
@@ -1461,6 +1506,11 @@ class _FakeViewControllers implements TopicViewControllerRegistry {
   @override
   TopicAnalysisController analysis(String tabId, [String? clusterName]) =>
       analysisController ??= TopicAnalysisController();
+
+  TopicComparisonController comparisonController = TopicComparisonController();
+
+  @override
+  TopicComparisonController comparison(String tabKey) => comparisonController;
 
   @override
   TopicFactsController facts(

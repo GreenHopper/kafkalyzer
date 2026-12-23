@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1997737991;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -767923615;
 
 // Section: executor
 
@@ -245,6 +245,38 @@ fn wire__crate__api__schema_registry__associate_subjects_impl(
         },
     )
 }
+fn wire__crate__api__topic_compare__cancel_topic_comparison_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "cancel_topic_comparison",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_comparison_id = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>({
+                    crate::api::topic_compare::cancel_topic_comparison(api_comparison_id);
+                })?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__schema_registry__check_schema_compatibility_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -391,6 +423,128 @@ fn wire__crate__api__report_compare__compare_reports_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__topic_compare__compare_topic_contents_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "compare_topic_contents",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_request =
+                <crate::api::topic_compare::TopicComparisonRequest>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::topic_compare::TopicComparisonProgress,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::topic_compare::compare_topic_contents(
+                            api_request,
+                            api_sink,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__topic_compare__comparison_compaction_risk_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "comparison_compaction_risk",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cleanup_policy = <Option<String>>::sse_decode(&mut deserializer);
+            let api_min_compaction_lag_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_window_start_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_now_ms = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok =
+                    Ok::<_, ()>(crate::api::topic_compare::comparison_compaction_risk(
+                        api_cleanup_policy,
+                        api_min_compaction_lag_ms,
+                        api_window_start_ms,
+                        api_now_ms,
+                    ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__topic_compare__comparison_outdated_side_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "comparison_outdated_side",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_newest_a_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_newest_b_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_window_start_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_window_end_ms = <Option<i64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::topic_compare::comparison_outdated_side(
+                    api_newest_a_ms,
+                    api_newest_b_ms,
+                    api_window_start_ms,
+                    api_window_end_ms,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -1633,6 +1787,38 @@ fn wire__crate__api__local_schema__inspect_local_schema_impl(
         },
     )
 }
+fn wire__crate__api__topic_compare__invalid_comparison_ignore_paths_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "invalid_comparison_ignore_paths",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_paths = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(
+                    crate::api::topic_compare::invalid_comparison_ignore_paths(api_paths),
+                )?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__local_schema__local_schema_mode_dto_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2538,6 +2724,19 @@ impl SseDecode
     }
 }
 
+impl SseDecode
+    for StreamSink<
+        crate::api::topic_compare::TopicComparisonProgress,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
 impl SseDecode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2729,6 +2928,26 @@ impl SseDecode for crate::api::profile_crypto::BundleCryptoResult {
     }
 }
 
+impl SseDecode for crate::api::topic_compare::ClassCounts {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_equal = <i64>::sse_decode(deserializer);
+        let mut var_onlyInA = <i64>::sse_decode(deserializer);
+        let mut var_onlyInB = <i64>::sse_decode(deserializer);
+        let mut var_structureDiffers = <i64>::sse_decode(deserializer);
+        let mut var_valueDiffers = <i64>::sse_decode(deserializer);
+        let mut var_sequenceDiffers = <i64>::sse_decode(deserializer);
+        return crate::api::topic_compare::ClassCounts {
+            equal: var_equal,
+            only_in_a: var_onlyInA,
+            only_in_b: var_onlyInB,
+            structure_differs: var_structureDiffers,
+            value_differs: var_valueDiffers,
+            sequence_differs: var_sequenceDiffers,
+        };
+    }
+}
+
 impl SseDecode for crate::api::profile_tools::ClientPropertiesPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2831,6 +3050,181 @@ impl SseDecode for crate::api::kafka_types::ClusterProfile {
             environment_color: var_environmentColor,
             extra_properties: var_extraProperties,
             headless_shared: var_headlessShared,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::CompactionRisk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::CompactionRisk::NotCompacted,
+            1 => crate::api::topic_compare::CompactionRisk::WithinLag,
+            2 => crate::api::topic_compare::CompactionRisk::BeyondLag,
+            3 => crate::api::topic_compare::CompactionRisk::NoStartMoment,
+            4 => crate::api::topic_compare::CompactionRisk::LagUnknown,
+            5 => crate::api::topic_compare::CompactionRisk::PolicyUnknown,
+            _ => unreachable!("Invalid variant for CompactionRisk: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonDepth {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::ComparisonDepth::LatestPerKey,
+            1 => crate::api::topic_compare::ComparisonDepth::SequencePerKey,
+            _ => unreachable!("Invalid variant for ComparisonDepth: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonLimit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind =
+            <crate::api::topic_compare::ComparisonLimitKind>::sse_decode(deserializer);
+        let mut var_limit = <i64>::sse_decode(deserializer);
+        let mut var_reached = <bool>::sse_decode(deserializer);
+        return crate::api::topic_compare::ComparisonLimit {
+            kind: var_kind,
+            limit: var_limit,
+            reached: var_reached,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonLimitKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::ComparisonLimitKind::TrackedKeys,
+            1 => crate::api::topic_compare::ComparisonLimitKind::Structures,
+            2 => crate::api::topic_compare::ComparisonLimitKind::SamplesPerClass,
+            _ => unreachable!("Invalid variant for ComparisonLimitKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::ComparisonPhase::Reading,
+            1 => crate::api::topic_compare::ComparisonPhase::LoadingSamples,
+            2 => crate::api::topic_compare::ComparisonPhase::Finished,
+            _ => unreachable!("Invalid variant for ComparisonPhase: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonSample {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_class_ = <crate::api::topic_compare::DifferenceClass>::sse_decode(deserializer);
+        let mut var_reason =
+            <Option<crate::api::topic_compare::SequenceReason>>::sse_decode(deserializer);
+        let mut var_key = <Option<String>>::sse_decode(deserializer);
+        let mut var_keyIsShortened = <bool>::sse_decode(deserializer);
+        let mut var_recordA =
+            <Option<crate::api::topic_compare::SampleRecord>>::sse_decode(deserializer);
+        let mut var_recordB =
+            <Option<crate::api::topic_compare::SampleRecord>>::sse_decode(deserializer);
+        let mut var_differences =
+            <Vec<crate::api::topic_compare::FieldDifference>>::sse_decode(deserializer);
+        let mut var_differencesTotal = <i64>::sse_decode(deserializer);
+        return crate::api::topic_compare::ComparisonSample {
+            class: var_class_,
+            reason: var_reason,
+            key: var_key,
+            key_is_shortened: var_keyIsShortened,
+            record_a: var_recordA,
+            record_b: var_recordB,
+            differences: var_differences,
+            differences_total: var_differencesTotal,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonSideId {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::ComparisonSideId::A,
+            1 => crate::api::topic_compare::ComparisonSideId::B,
+            _ => unreachable!("Invalid variant for ComparisonSideId: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonSideProgress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_recordsRead = <i64>::sse_decode(deserializer);
+        let mut var_estimatedTotal = <Option<i64>>::sse_decode(deserializer);
+        return crate::api::topic_compare::ComparisonSideProgress {
+            records_read: var_recordsRead,
+            estimated_total: var_estimatedTotal,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonSideSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_topic = <String>::sse_decode(deserializer);
+        let mut var_clusterName = <String>::sse_decode(deserializer);
+        let mut var_partitionCount = <i32>::sse_decode(deserializer);
+        let mut var_recordsRead = <i64>::sse_decode(deserializer);
+        let mut var_recordsWithoutKey = <i64>::sse_decode(deserializer);
+        let mut var_undecodedValues = <i64>::sse_decode(deserializer);
+        let mut var_undecodedKeys = <i64>::sse_decode(deserializer);
+        let mut var_untrackedRecords = <i64>::sse_decode(deserializer);
+        let mut var_orderNotVerifiableKeys = <i64>::sse_decode(deserializer);
+        let mut var_oldestTimestampMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_newestTimestampMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_cleanupPolicy = <Option<String>>::sse_decode(deserializer);
+        let mut var_minCompactionLagMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_compactionRisk =
+            <crate::api::topic_compare::CompactionRisk>::sse_decode(deserializer);
+        let mut var_unreadable =
+            <Vec<crate::api::kafka_types::UnreadablePartition>>::sse_decode(deserializer);
+        return crate::api::topic_compare::ComparisonSideSummary {
+            topic: var_topic,
+            cluster_name: var_clusterName,
+            partition_count: var_partitionCount,
+            records_read: var_recordsRead,
+            records_without_key: var_recordsWithoutKey,
+            undecoded_values: var_undecodedValues,
+            undecoded_keys: var_undecodedKeys,
+            untracked_records: var_untrackedRecords,
+            order_not_verifiable_keys: var_orderNotVerifiableKeys,
+            oldest_timestamp_ms: var_oldestTimestampMs,
+            newest_timestamp_ms: var_newestTimestampMs,
+            cleanup_policy: var_cleanupPolicy,
+            min_compaction_lag_ms: var_minCompactionLagMs,
+            compaction_risk: var_compactionRisk,
+            unreadable: var_unreadable,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::ComparisonVerdict {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::ComparisonVerdict::Identical,
+            1 => crate::api::topic_compare::ComparisonVerdict::SamePerKeyOnly,
+            2 => crate::api::topic_compare::ComparisonVerdict::NoDifferencesFound,
+            3 => crate::api::topic_compare::ComparisonVerdict::Differences,
+            _ => unreachable!("Invalid variant for ComparisonVerdict: {}", inner),
         };
     }
 }
@@ -3020,6 +3414,21 @@ impl SseDecode for crate::api::connection_diagnostics::DiagnosisStage {
     }
 }
 
+impl SseDecode for crate::api::topic_compare::DifferenceClass {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::DifferenceClass::OnlyInA,
+            1 => crate::api::topic_compare::DifferenceClass::OnlyInB,
+            2 => crate::api::topic_compare::DifferenceClass::StructureDiffers,
+            3 => crate::api::topic_compare::DifferenceClass::ValueDiffers,
+            4 => crate::api::topic_compare::DifferenceClass::SequenceDiffers,
+            _ => unreachable!("Invalid variant for DifferenceClass: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::kafka_types::DuplicateAnalysisResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3116,6 +3525,36 @@ impl SseDecode for crate::api::report_compare::FieldDelta {
             added: var_added,
             removed: var_removed,
             count_delta: var_countDelta,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::FieldDifference {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_kind =
+            <crate::api::topic_compare::FieldDifferenceKind>::sse_decode(deserializer);
+        let mut var_valueA = <Option<String>>::sse_decode(deserializer);
+        let mut var_valueB = <Option<String>>::sse_decode(deserializer);
+        return crate::api::topic_compare::FieldDifference {
+            path: var_path,
+            kind: var_kind,
+            value_a: var_valueA,
+            value_b: var_valueB,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::FieldDifferenceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::FieldDifferenceKind::OnlyInA,
+            1 => crate::api::topic_compare::FieldDifferenceKind::OnlyInB,
+            2 => crate::api::topic_compare::FieldDifferenceKind::Changed,
+            _ => unreachable!("Invalid variant for FieldDifferenceKind: {}", inner),
         };
     }
 }
@@ -3357,6 +3796,18 @@ impl SseDecode for crate::api::local_schema::FramingDto {
             1 => crate::api::local_schema::FramingDto::Prefixed,
             2 => crate::api::local_schema::FramingDto::Raw,
             _ => unreachable!("Invalid variant for FramingDto: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::FrequentField {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_samples = <i64>::sse_decode(deserializer);
+        return crate::api::topic_compare::FrequentField {
+            path: var_path,
+            samples: var_samples,
         };
     }
 }
@@ -3617,6 +4068,34 @@ impl SseDecode for Vec<crate::api::kafka_types::ClusterProfile> {
     }
 }
 
+impl SseDecode for Vec<crate::api::topic_compare::ComparisonLimit> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::topic_compare::ComparisonLimit>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::topic_compare::ComparisonSample> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::topic_compare::ComparisonSample>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::kafka_types::ConsumerGroupLag> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3673,6 +4152,20 @@ impl SseDecode for Vec<crate::api::report_compare::FieldDelta> {
     }
 }
 
+impl SseDecode for Vec<crate::api::topic_compare::FieldDifference> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::topic_compare::FieldDifference>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::kafka_types::FieldOccurrence> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3722,6 +4215,20 @@ impl SseDecode for Vec<crate::api::filter_expr::FilterScalarDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::filter_expr::FilterScalarDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::topic_compare::FrequentField> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::topic_compare::FrequentField>::sse_decode(
                 deserializer,
             ));
         }
@@ -3893,6 +4400,20 @@ impl SseDecode for Vec<crate::api::kafka_metadata::PartitionRow> {
     }
 }
 
+impl SseDecode for Vec<crate::api::topic_compare::PartitionSequence> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::topic_compare::PartitionSequence>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::kafka_metadata::PartitionTimeProbe> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4034,6 +4555,20 @@ impl SseDecode for Vec<crate::api::connection_diagnostics::StageResult> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::connection_diagnostics::StageResult>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::topic_compare::StructureField> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::topic_compare::StructureField>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -4456,6 +4991,19 @@ impl SseDecode for Option<crate::api::profile_crypto::BundleCryptoErrorKind> {
     }
 }
 
+impl SseDecode for Option<crate::api::topic_compare::ComparisonSideId> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::topic_compare::ComparisonSideId>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::connection_diagnostics::DiagnosisHint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4697,6 +5245,19 @@ impl SseDecode for Option<crate::api::kafka_metadata::PartitionTimestamp> {
     }
 }
 
+impl SseDecode for Option<crate::api::topic_compare::SampleRecord> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::topic_compare::SampleRecord>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::schema_registry::SchemaFieldModelDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4704,6 +5265,19 @@ impl SseDecode for Option<crate::api::schema_registry::SchemaFieldModelDto> {
             return Some(
                 <crate::api::schema_registry::SchemaFieldModelDto>::sse_decode(deserializer),
             );
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::topic_compare::SequenceReason> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::topic_compare::SequenceReason>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -4743,6 +5317,19 @@ impl SseDecode for Option<crate::api::kafka_types::TopicAnalysisReport> {
             return Some(<crate::api::kafka_types::TopicAnalysisReport>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::topic_compare::TopicComparisonReport> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <crate::api::topic_compare::TopicComparisonReport>::sse_decode(deserializer),
+            );
         } else {
             return None;
         }
@@ -4854,6 +5441,19 @@ impl SseDecode for Option<Vec<crate::api::kafka_consumer::KafkaHeader>> {
             return Some(<Vec<crate::api::kafka_consumer::KafkaHeader>>::sse_decode(
                 deserializer,
             ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<Vec<crate::api::topic_compare::PartitionSequence>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <Vec<crate::api::topic_compare::PartitionSequence>>::sse_decode(deserializer),
+            );
         } else {
             return None;
         }
@@ -5000,6 +5600,36 @@ impl SseDecode for crate::api::kafka_metadata::PartitionRow {
     }
 }
 
+impl SseDecode for crate::api::topic_compare::PartitionSequence {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_partition = <i32>::sse_decode(deserializer);
+        let mut var_result =
+            <crate::api::topic_compare::PartitionSequenceResult>::sse_decode(deserializer);
+        let mut var_recordsA = <i64>::sse_decode(deserializer);
+        let mut var_recordsB = <i64>::sse_decode(deserializer);
+        return crate::api::topic_compare::PartitionSequence {
+            partition: var_partition,
+            result: var_result,
+            records_a: var_recordsA,
+            records_b: var_recordsB,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::PartitionSequenceResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::PartitionSequenceResult::Same,
+            1 => crate::api::topic_compare::PartitionSequenceResult::Differs,
+            2 => crate::api::topic_compare::PartitionSequenceResult::Unknown,
+            _ => unreachable!("Invalid variant for PartitionSequenceResult: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::kafka_metadata::PartitionTimeProbe {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -5135,6 +5765,42 @@ impl SseDecode for crate::api::diagnostics::RustLogRecord {
             target: var_target,
             message: var_message,
             timestamp_ms: var_timestampMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::SampleRecord {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_partition = <i32>::sse_decode(deserializer);
+        let mut var_offset = <i64>::sse_decode(deserializer);
+        let mut var_timestampMs = <i64>::sse_decode(deserializer);
+        let mut var_recordCount = <i64>::sse_decode(deserializer);
+        let mut var_isTombstone = <bool>::sse_decode(deserializer);
+        let mut var_state =
+            <crate::api::topic_compare::SampleRecordState>::sse_decode(deserializer);
+        let mut var_preview = <Option<String>>::sse_decode(deserializer);
+        return crate::api::topic_compare::SampleRecord {
+            partition: var_partition,
+            offset: var_offset,
+            timestamp_ms: var_timestampMs,
+            record_count: var_recordCount,
+            is_tombstone: var_isTombstone,
+            state: var_state,
+            preview: var_preview,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::SampleRecordState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::SampleRecordState::Loaded,
+            1 => crate::api::topic_compare::SampleRecordState::Gone,
+            2 => crate::api::topic_compare::SampleRecordState::NotLoaded,
+            _ => unreachable!("Invalid variant for SampleRecordState: {}", inner),
         };
     }
 }
@@ -5287,6 +5953,33 @@ impl SseDecode for crate::api::kafka_types::SearchScope {
             1 => crate::api::kafka_types::SearchScope::Value,
             2 => crate::api::kafka_types::SearchScope::Both,
             _ => unreachable!("Invalid variant for SearchScope: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::SequenceReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::SequenceReason::CountDiffers,
+            1 => crate::api::topic_compare::SequenceReason::OrderDiffers,
+            2 => crate::api::topic_compare::SequenceReason::EarlierRecordDiffers,
+            _ => unreachable!("Invalid variant for SequenceReason: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::SequenceReasonCounts {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_countDiffers = <i64>::sse_decode(deserializer);
+        let mut var_orderDiffers = <i64>::sse_decode(deserializer);
+        let mut var_earlierRecordDiffers = <i64>::sse_decode(deserializer);
+        return crate::api::topic_compare::SequenceReasonCounts {
+            count_differs: var_countDiffers,
+            order_differs: var_orderDiffers,
+            earlier_record_differs: var_earlierRecordDiffers,
         };
     }
 }
@@ -5445,6 +6138,55 @@ impl SseDecode for crate::api::connection_diagnostics::StepState {
             1 => crate::api::connection_diagnostics::StepState::Failed,
             2 => crate::api::connection_diagnostics::StepState::NotChecked,
             _ => unreachable!("Invalid variant for StepState: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::StructureDifferenceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::topic_compare::StructureDifferenceKind::OnlyInA,
+            1 => crate::api::topic_compare::StructureDifferenceKind::OnlyInB,
+            2 => crate::api::topic_compare::StructureDifferenceKind::TypeDiffers,
+            _ => unreachable!("Invalid variant for StructureDifferenceKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::StructureField {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_kind =
+            <crate::api::topic_compare::StructureDifferenceKind>::sse_decode(deserializer);
+        let mut var_keysA = <i64>::sse_decode(deserializer);
+        let mut var_keysB = <i64>::sse_decode(deserializer);
+        let mut var_typesA = <Vec<String>>::sse_decode(deserializer);
+        let mut var_typesB = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::topic_compare::StructureField {
+            path: var_path,
+            kind: var_kind,
+            keys_a: var_keysA,
+            keys_b: var_keysB,
+            types_a: var_typesA,
+            types_b: var_typesB,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::StructureSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fields =
+            <Vec<crate::api::topic_compare::StructureField>>::sse_decode(deserializer);
+        let mut var_total = <i64>::sse_decode(deserializer);
+        let mut var_complete = <bool>::sse_decode(deserializer);
+        return crate::api::topic_compare::StructureSummary {
+            fields: var_fields,
+            total: var_total,
+            complete: var_complete,
         };
     }
 }
@@ -5701,6 +6443,142 @@ impl SseDecode for crate::api::kafka_types::TopicAnalysisReport {
             analysis_limits: var_analysisLimits,
             tracked_field_count: var_trackedFieldCount,
             complete_until_ms: var_completeUntilMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::TopicComparisonOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_depth = <crate::api::topic_compare::ComparisonDepth>::sse_decode(deserializer);
+        let mut var_ignorePaths = <Vec<String>>::sse_decode(deserializer);
+        let mut var_nullEqualsMissing = <bool>::sse_decode(deserializer);
+        let mut var_startTimestampMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_endTimestampMs = <Option<i64>>::sse_decode(deserializer);
+        return crate::api::topic_compare::TopicComparisonOptions {
+            depth: var_depth,
+            ignore_paths: var_ignorePaths,
+            null_equals_missing: var_nullEqualsMissing,
+            start_timestamp_ms: var_startTimestampMs,
+            end_timestamp_ms: var_endTimestampMs,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::TopicComparisonProgress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_phase = <crate::api::topic_compare::ComparisonPhase>::sse_decode(deserializer);
+        let mut var_sideA =
+            <crate::api::topic_compare::ComparisonSideProgress>::sse_decode(deserializer);
+        let mut var_sideB =
+            <crate::api::topic_compare::ComparisonSideProgress>::sse_decode(deserializer);
+        let mut var_errorMessage = <Option<String>>::sse_decode(deserializer);
+        let mut var_errorSide =
+            <Option<crate::api::topic_compare::ComparisonSideId>>::sse_decode(deserializer);
+        let mut var_report =
+            <Option<crate::api::topic_compare::TopicComparisonReport>>::sse_decode(deserializer);
+        return crate::api::topic_compare::TopicComparisonProgress {
+            phase: var_phase,
+            side_a: var_sideA,
+            side_b: var_sideB,
+            error_message: var_errorMessage,
+            error_side: var_errorSide,
+            report: var_report,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::TopicComparisonReport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_sideA =
+            <crate::api::topic_compare::ComparisonSideSummary>::sse_decode(deserializer);
+        let mut var_sideB =
+            <crate::api::topic_compare::ComparisonSideSummary>::sse_decode(deserializer);
+        let mut var_depth = <crate::api::topic_compare::ComparisonDepth>::sse_decode(deserializer);
+        let mut var_ignorePaths = <Vec<String>>::sse_decode(deserializer);
+        let mut var_nullEqualsMissing = <bool>::sse_decode(deserializer);
+        let mut var_startTimestampMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_endTimestampMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_scanStartedAtMs = <i64>::sse_decode(deserializer);
+        let mut var_durationMs = <i64>::sse_decode(deserializer);
+        let mut var_cancelled = <bool>::sse_decode(deserializer);
+        let mut var_outdatedSide =
+            <Option<crate::api::topic_compare::ComparisonSideId>>::sse_decode(deserializer);
+        let mut var_verdict =
+            <crate::api::topic_compare::ComparisonVerdict>::sse_decode(deserializer);
+        let mut var_counts = <crate::api::topic_compare::ClassCounts>::sse_decode(deserializer);
+        let mut var_sequenceReasons =
+            <crate::api::topic_compare::SequenceReasonCounts>::sse_decode(deserializer);
+        let mut var_structure =
+            <crate::api::topic_compare::StructureSummary>::sse_decode(deserializer);
+        let mut var_partitionSequences =
+            <Option<Vec<crate::api::topic_compare::PartitionSequence>>>::sse_decode(deserializer);
+        let mut var_recordsWithoutKeySame = <Option<bool>>::sse_decode(deserializer);
+        let mut var_samples =
+            <Vec<crate::api::topic_compare::ComparisonSample>>::sse_decode(deserializer);
+        let mut var_frequentFields =
+            <Vec<crate::api::topic_compare::FrequentField>>::sse_decode(deserializer);
+        let mut var_comparedSamples = <i64>::sse_decode(deserializer);
+        let mut var_limits =
+            <Vec<crate::api::topic_compare::ComparisonLimit>>::sse_decode(deserializer);
+        return crate::api::topic_compare::TopicComparisonReport {
+            side_a: var_sideA,
+            side_b: var_sideB,
+            depth: var_depth,
+            ignore_paths: var_ignorePaths,
+            null_equals_missing: var_nullEqualsMissing,
+            start_timestamp_ms: var_startTimestampMs,
+            end_timestamp_ms: var_endTimestampMs,
+            scan_started_at_ms: var_scanStartedAtMs,
+            duration_ms: var_durationMs,
+            cancelled: var_cancelled,
+            outdated_side: var_outdatedSide,
+            verdict: var_verdict,
+            counts: var_counts,
+            sequence_reasons: var_sequenceReasons,
+            structure: var_structure,
+            partition_sequences: var_partitionSequences,
+            records_without_key_same: var_recordsWithoutKeySame,
+            samples: var_samples,
+            frequent_fields: var_frequentFields,
+            compared_samples: var_comparedSamples,
+            limits: var_limits,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::TopicComparisonRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_comparisonId = <i64>::sse_decode(deserializer);
+        let mut var_sideA =
+            <crate::api::topic_compare::TopicComparisonSide>::sse_decode(deserializer);
+        let mut var_sideB =
+            <crate::api::topic_compare::TopicComparisonSide>::sse_decode(deserializer);
+        let mut var_options =
+            <crate::api::topic_compare::TopicComparisonOptions>::sse_decode(deserializer);
+        return crate::api::topic_compare::TopicComparisonRequest {
+            comparison_id: var_comparisonId,
+            side_a: var_sideA,
+            side_b: var_sideB,
+            options: var_options,
+        };
+    }
+}
+
+impl SseDecode for crate::api::topic_compare::TopicComparisonSide {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_profile = <crate::api::kafka_types::ClusterProfile>::sse_decode(deserializer);
+        let mut var_topic = <String>::sse_decode(deserializer);
+        let mut var_localSchemas =
+            <Option<crate::api::local_schema::TopicLocalSchemasDto>>::sse_decode(deserializer);
+        return crate::api::topic_compare::TopicComparisonSide {
+            profile: var_profile,
+            topic: var_topic,
+            local_schemas: var_localSchemas,
         };
     }
 }
@@ -6123,282 +7001,288 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        6 => wire__crate__api__schema_registry__check_schema_compatibility_impl(
+        7 => wire__crate__api__schema_registry__check_schema_compatibility_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => wire__crate__api__kafka_types__cluster_profile_default_impl(
+        8 => wire__crate__api__kafka_types__cluster_profile_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => wire__crate__api__report_compare__compare_reports_impl(
+        10 => wire__crate__api__report_compare__compare_reports_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        10 => wire__crate__api__kafka_consumer__consume_with_filter_impl(
+        11 => wire__crate__api__topic_compare__compare_topic_contents_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => wire__crate__api__kafka_utils__create_config_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__profile_crypto__decrypt_bundle_with_passphrase_impl(
+        14 => wire__crate__api__kafka_consumer__consume_with_filter_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        13 => wire__crate__api__kafka_metadata__describe_topic_configs_impl(
+        15 => wire__crate__api__kafka_utils__create_config_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__profile_crypto__decrypt_bundle_with_passphrase_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api__json_path__deserialize_cluster_profile_impl(
+        17 => wire__crate__api__kafka_metadata__describe_topic_configs_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__connection_diagnostics__diagnose_connection_impl(
+        18 => wire__crate__api__json_path__deserialize_cluster_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__json_diff__diff_json_batch_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__profile_crypto__encrypt_bundle_with_passphrase_impl(
+        19 => wire__crate__api__connection_diagnostics__diagnose_connection_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api__kafka_analyzer__estimate_analysis_scope_impl(
+        20 => wire__crate__api__json_diff__diff_json_batch_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__profile_crypto__encrypt_bundle_with_passphrase_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => wire__crate__api__kafka_metadata__fetch_cluster_overview_impl(
+        23 => wire__crate__api__kafka_analyzer__estimate_analysis_scope_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        21 => wire__crate__api__kafka_metadata__fetch_consumer_group_lag_impl(
+        24 => wire__crate__api__kafka_metadata__fetch_cluster_overview_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__kafka_metadata__fetch_consumer_group_lags_impl(
+        25 => wire__crate__api__kafka_metadata__fetch_consumer_group_lag_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        23 => wire__crate__api__kafka_metadata__fetch_consumer_groups_impl(
+        26 => wire__crate__api__kafka_metadata__fetch_consumer_group_lags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        24 => wire__crate__api__kafka_metadata__fetch_consumer_lags_impl(
+        27 => wire__crate__api__kafka_metadata__fetch_consumer_groups_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        25 => wire__crate__api__schema_registry__fetch_global_compatibility_impl(
+        28 => wire__crate__api__kafka_metadata__fetch_consumer_lags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        26 => wire__crate__api__kafka_metadata__fetch_partition_offsets_impl(
+        29 => wire__crate__api__schema_registry__fetch_global_compatibility_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        27 => {
+        30 => wire__crate__api__kafka_metadata__fetch_partition_offsets_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        31 => {
             wire__crate__api__schema_registry__fetch_schema_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__schema_registry__fetch_schema_versions_impl(
+        32 => wire__crate__api__schema_registry__fetch_schema_versions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        29 => wire__crate__api__schema_registry__fetch_subject_compatibility_impl(
+        33 => wire__crate__api__schema_registry__fetch_subject_compatibility_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__schema_registry__fetch_subject_schema_view_impl(
+        34 => wire__crate__api__schema_registry__fetch_subject_schema_view_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__schema_registry__fetch_subjects_impl(
+        35 => wire__crate__api__schema_registry__fetch_subjects_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        32 => wire__crate__api__topic_config__fetch_topic_config_impl(
+        36 => wire__crate__api__topic_config__fetch_topic_config_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => wire__crate__api__kafka_metadata__fetch_topic_metadata_impl(
+        37 => wire__crate__api__kafka_metadata__fetch_topic_metadata_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        34 => wire__crate__api__kafka_metadata__fetch_topic_partitions_impl(
+        38 => wire__crate__api__kafka_metadata__fetch_topic_partitions_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        35 => wire__crate__api__kafka_metadata__fetch_topic_time_range_impl(
+        39 => wire__crate__api__kafka_metadata__fetch_topic_time_range_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        36 => {
+        40 => {
             wire__crate__api__kafka_metadata__fetch_topics_impl(port, ptr, rust_vec_len, data_len)
         }
-        38 => wire__crate__api__local_schema__framing_dto_default_impl(
+        42 => wire__crate__api__local_schema__framing_dto_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        40 => {
+        43 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        44 => {
             wire__crate__api__diagnostics__init_rust_logging_impl(port, ptr, rust_vec_len, data_len)
         }
-        41 => wire__crate__api__local_schema__inspect_local_schema_impl(
+        45 => wire__crate__api__local_schema__inspect_local_schema_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        42 => wire__crate__api__local_schema__local_schema_mode_dto_default_impl(
+        47 => wire__crate__api__local_schema__local_schema_mode_dto_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__headless_profiles__mcp_server_launch_impl(
+        48 => wire__crate__api__headless_profiles__mcp_server_launch_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__crate__api__kafka_utils__murmur2_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__profile_tools__parse_client_properties_impl(
+        49 => wire__crate__api__kafka_utils__murmur2_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__profile_tools__parse_client_properties_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        47 => wire__crate__api__kafka_types__partition_lag_status_default_impl(
+        52 => wire__crate__api__kafka_types__partition_lag_status_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__kafka_utils__predict_default_partition_impl(
+        53 => wire__crate__api__kafka_utils__predict_default_partition_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        49 => wire__crate__api__kafka_metadata__probe_tls_verification_impl(
+        54 => wire__crate__api__kafka_metadata__probe_tls_verification_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        50 => wire__crate__api__schema_registry__resolve_associated_topics_for_subject_impl(
+        55 => wire__crate__api__schema_registry__resolve_associated_topics_for_subject_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        51 => {
+        56 => {
             wire__crate__api__json_path__resolve_json_path_impl(port, ptr, rust_vec_len, data_len)
         }
-        52 => wire__crate__api__json_path__resolve_json_path_batch_impl(
+        57 => wire__crate__api__json_path__resolve_json_path_batch_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        53 => wire__crate__api__kafka_types__scope_limit_from_default_impl(
+        58 => wire__crate__api__kafka_types__scope_limit_from_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        54 => wire__crate__api__json_path__serialize_cluster_profile_impl(
+        59 => wire__crate__api__json_path__serialize_cluster_profile_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        55 => wire__crate__api__kafka_metadata__stream_consumer_group_lags_impl(
+        60 => wire__crate__api__kafka_metadata__stream_consumer_group_lags_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => wire__crate__api__headless_profiles__sync_shared_profiles_impl(
+        61 => wire__crate__api__headless_profiles__sync_shared_profiles_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        57 => wire__crate__api__kafka_types__tls_verification_default_impl(
+        62 => wire__crate__api__kafka_types__tls_verification_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        58 => wire__crate__api__kafka_utils__to_positive_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__kafka_types__topic_analysis_options_default_impl(
+        63 => wire__crate__api__kafka_utils__to_positive_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__kafka_types__topic_analysis_options_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__crate__api__local_schema__topic_local_schemas_dto_default_impl(
+        65 => wire__crate__api__local_schema__topic_local_schemas_dto_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => wire__crate__api__kafka_metadata__validate_connection_impl(
+        67 => wire__crate__api__kafka_metadata__validate_connection_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        64 => wire__crate__api__json_path__validate_filter_patterns_impl(
+        69 => wire__crate__api__json_path__validate_filter_patterns_impl(
             port,
             ptr,
             rust_vec_len,
@@ -6424,22 +7308,42 @@ fn pde_ffi_dispatcher_sync_impl(
         5 => {
             wire__crate__api__schema_registry__associate_subjects_impl(ptr, rust_vec_len, data_len)
         }
-        8 => wire__crate__api__json_path__collect_field_paths_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__topic_config__diff_topic_configs_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__filter_expr__format_filter_expression_impl(
+        6 => wire__crate__api__topic_compare__cancel_topic_comparison_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => {
+        9 => wire__crate__api__json_path__collect_field_paths_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__topic_compare__comparison_compaction_risk_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        13 => wire__crate__api__topic_compare__comparison_outdated_side_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        21 => wire__crate__api__topic_config__diff_topic_configs_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__filter_expr__format_filter_expression_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        46 => wire__crate__api__topic_compare__invalid_comparison_ignore_paths_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        51 => {
             wire__crate__api__filter_expr__parse_filter_expression_impl(ptr, rust_vec_len, data_len)
         }
-        61 => wire__crate__api__profile_tools__validate_bootstrap_servers_impl(
+        66 => wire__crate__api__profile_tools__validate_bootstrap_servers_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => wire__crate__api__profile_tools__validate_extra_properties_impl(
+        68 => wire__crate__api__profile_tools__validate_extra_properties_impl(
             ptr,
             rust_vec_len,
             data_len,
@@ -6726,6 +7630,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::profile_crypto::BundleCryptoR
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ClassCounts {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.equal.into_into_dart().into_dart(),
+            self.only_in_a.into_into_dart().into_dart(),
+            self.only_in_b.into_into_dart().into_dart(),
+            self.structure_differs.into_into_dart().into_dart(),
+            self.value_differs.into_into_dart().into_dart(),
+            self.sequence_differs.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ClassCounts
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ClassCounts>
+    for crate::api::topic_compare::ClassCounts
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ClassCounts {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::profile_tools::ClientPropertiesPreview {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -6837,6 +7766,244 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::kafka_types::ClusterProfile>
     for crate::api::kafka_types::ClusterProfile
 {
     fn into_into_dart(self) -> crate::api::kafka_types::ClusterProfile {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::CompactionRisk {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::NotCompacted => 0.into_dart(),
+            Self::WithinLag => 1.into_dart(),
+            Self::BeyondLag => 2.into_dart(),
+            Self::NoStartMoment => 3.into_dart(),
+            Self::LagUnknown => 4.into_dart(),
+            Self::PolicyUnknown => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::CompactionRisk
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::CompactionRisk>
+    for crate::api::topic_compare::CompactionRisk
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::CompactionRisk {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonDepth {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::LatestPerKey => 0.into_dart(),
+            Self::SequencePerKey => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonDepth
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonDepth>
+    for crate::api::topic_compare::ComparisonDepth
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonDepth {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonLimit {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.limit.into_into_dart().into_dart(),
+            self.reached.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonLimit
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonLimit>
+    for crate::api::topic_compare::ComparisonLimit
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonLimit {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonLimitKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::TrackedKeys => 0.into_dart(),
+            Self::Structures => 1.into_dart(),
+            Self::SamplesPerClass => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonLimitKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonLimitKind>
+    for crate::api::topic_compare::ComparisonLimitKind
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonLimitKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonPhase {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Reading => 0.into_dart(),
+            Self::LoadingSamples => 1.into_dart(),
+            Self::Finished => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonPhase
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonPhase>
+    for crate::api::topic_compare::ComparisonPhase
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonPhase {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonSample {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.class.into_into_dart().into_dart(),
+            self.reason.into_into_dart().into_dart(),
+            self.key.into_into_dart().into_dart(),
+            self.key_is_shortened.into_into_dart().into_dart(),
+            self.record_a.into_into_dart().into_dart(),
+            self.record_b.into_into_dart().into_dart(),
+            self.differences.into_into_dart().into_dart(),
+            self.differences_total.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonSample
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonSample>
+    for crate::api::topic_compare::ComparisonSample
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonSample {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonSideId {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::A => 0.into_dart(),
+            Self::B => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonSideId
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonSideId>
+    for crate::api::topic_compare::ComparisonSideId
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonSideId {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonSideProgress {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.records_read.into_into_dart().into_dart(),
+            self.estimated_total.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonSideProgress
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonSideProgress>
+    for crate::api::topic_compare::ComparisonSideProgress
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonSideProgress {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonSideSummary {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.topic.into_into_dart().into_dart(),
+            self.cluster_name.into_into_dart().into_dart(),
+            self.partition_count.into_into_dart().into_dart(),
+            self.records_read.into_into_dart().into_dart(),
+            self.records_without_key.into_into_dart().into_dart(),
+            self.undecoded_values.into_into_dart().into_dart(),
+            self.undecoded_keys.into_into_dart().into_dart(),
+            self.untracked_records.into_into_dart().into_dart(),
+            self.order_not_verifiable_keys.into_into_dart().into_dart(),
+            self.oldest_timestamp_ms.into_into_dart().into_dart(),
+            self.newest_timestamp_ms.into_into_dart().into_dart(),
+            self.cleanup_policy.into_into_dart().into_dart(),
+            self.min_compaction_lag_ms.into_into_dart().into_dart(),
+            self.compaction_risk.into_into_dart().into_dart(),
+            self.unreadable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonSideSummary
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonSideSummary>
+    for crate::api::topic_compare::ComparisonSideSummary
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonSideSummary {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::ComparisonVerdict {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Identical => 0.into_dart(),
+            Self::SamePerKeyOnly => 1.into_dart(),
+            Self::NoDifferencesFound => 2.into_dart(),
+            Self::Differences => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::ComparisonVerdict
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::ComparisonVerdict>
+    for crate::api::topic_compare::ComparisonVerdict
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::ComparisonVerdict {
         self
     }
 }
@@ -7058,6 +8225,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::connection_diagnostics::Diagn
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::DifferenceClass {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::OnlyInA => 0.into_dart(),
+            Self::OnlyInB => 1.into_dart(),
+            Self::StructureDiffers => 2.into_dart(),
+            Self::ValueDiffers => 3.into_dart(),
+            Self::SequenceDiffers => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::DifferenceClass
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::DifferenceClass>
+    for crate::api::topic_compare::DifferenceClass
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::DifferenceClass {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::kafka_types::DuplicateAnalysisResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7175,6 +8366,51 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::report_compare::FieldDelta>
     for crate::api::report_compare::FieldDelta
 {
     fn into_into_dart(self) -> crate::api::report_compare::FieldDelta {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::FieldDifference {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.value_a.into_into_dart().into_dart(),
+            self.value_b.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::FieldDifference
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::FieldDifference>
+    for crate::api::topic_compare::FieldDifference
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::FieldDifference {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::FieldDifferenceKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::OnlyInA => 0.into_dart(),
+            Self::OnlyInB => 1.into_dart(),
+            Self::Changed => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::FieldDifferenceKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::FieldDifferenceKind>
+    for crate::api::topic_compare::FieldDifferenceKind
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::FieldDifferenceKind {
         self
     }
 }
@@ -7530,6 +8766,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::local_schema::FramingDto>
     for crate::api::local_schema::FramingDto
 {
     fn into_into_dart(self) -> crate::api::local_schema::FramingDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::FrequentField {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.samples.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::FrequentField
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::FrequentField>
+    for crate::api::topic_compare::FrequentField
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::FrequentField {
         self
     }
 }
@@ -8200,6 +9457,51 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::kafka_metadata::PartitionRow>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::PartitionSequence {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.partition.into_into_dart().into_dart(),
+            self.result.into_into_dart().into_dart(),
+            self.records_a.into_into_dart().into_dart(),
+            self.records_b.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::PartitionSequence
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::PartitionSequence>
+    for crate::api::topic_compare::PartitionSequence
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::PartitionSequence {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::PartitionSequenceResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Same => 0.into_dart(),
+            Self::Differs => 1.into_dart(),
+            Self::Unknown => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::PartitionSequenceResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::PartitionSequenceResult>
+    for crate::api::topic_compare::PartitionSequenceResult
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::PartitionSequenceResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::kafka_metadata::PartitionTimeProbe {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -8382,6 +9684,54 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::diagnostics::RustLogRecord>
     for crate::api::diagnostics::RustLogRecord
 {
     fn into_into_dart(self) -> crate::api::diagnostics::RustLogRecord {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::SampleRecord {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.partition.into_into_dart().into_dart(),
+            self.offset.into_into_dart().into_dart(),
+            self.timestamp_ms.into_into_dart().into_dart(),
+            self.record_count.into_into_dart().into_dart(),
+            self.is_tombstone.into_into_dart().into_dart(),
+            self.state.into_into_dart().into_dart(),
+            self.preview.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::SampleRecord
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::SampleRecord>
+    for crate::api::topic_compare::SampleRecord
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::SampleRecord {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::SampleRecordState {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Loaded => 0.into_dart(),
+            Self::Gone => 1.into_dart(),
+            Self::NotLoaded => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::SampleRecordState
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::SampleRecordState>
+    for crate::api::topic_compare::SampleRecordState
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::SampleRecordState {
         self
     }
 }
@@ -8597,6 +9947,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::kafka_types::SearchScope>
     for crate::api::kafka_types::SearchScope
 {
     fn into_into_dart(self) -> crate::api::kafka_types::SearchScope {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::SequenceReason {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::CountDiffers => 0.into_dart(),
+            Self::OrderDiffers => 1.into_dart(),
+            Self::EarlierRecordDiffers => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::SequenceReason
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::SequenceReason>
+    for crate::api::topic_compare::SequenceReason
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::SequenceReason {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::SequenceReasonCounts {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.count_differs.into_into_dart().into_dart(),
+            self.order_differs.into_into_dart().into_dart(),
+            self.earlier_record_differs.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::SequenceReasonCounts
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::SequenceReasonCounts>
+    for crate::api::topic_compare::SequenceReasonCounts
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::SequenceReasonCounts {
         self
     }
 }
@@ -8819,6 +10213,75 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::connection_diagnostics::StepS
     for crate::api::connection_diagnostics::StepState
 {
     fn into_into_dart(self) -> crate::api::connection_diagnostics::StepState {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::StructureDifferenceKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::OnlyInA => 0.into_dart(),
+            Self::OnlyInB => 1.into_dart(),
+            Self::TypeDiffers => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::StructureDifferenceKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::StructureDifferenceKind>
+    for crate::api::topic_compare::StructureDifferenceKind
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::StructureDifferenceKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::StructureField {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.path.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.keys_a.into_into_dart().into_dart(),
+            self.keys_b.into_into_dart().into_dart(),
+            self.types_a.into_into_dart().into_dart(),
+            self.types_b.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::StructureField
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::StructureField>
+    for crate::api::topic_compare::StructureField
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::StructureField {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::StructureSummary {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.fields.into_into_dart().into_dart(),
+            self.total.into_into_dart().into_dart(),
+            self.complete.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::StructureSummary
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::StructureSummary>
+    for crate::api::topic_compare::StructureSummary
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::StructureSummary {
         self
     }
 }
@@ -9103,6 +10566,140 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::kafka_types::TopicAnalysisRep
     for crate::api::kafka_types::TopicAnalysisReport
 {
     fn into_into_dart(self) -> crate::api::kafka_types::TopicAnalysisReport {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::TopicComparisonOptions {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.depth.into_into_dart().into_dart(),
+            self.ignore_paths.into_into_dart().into_dart(),
+            self.null_equals_missing.into_into_dart().into_dart(),
+            self.start_timestamp_ms.into_into_dart().into_dart(),
+            self.end_timestamp_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::TopicComparisonOptions
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::TopicComparisonOptions>
+    for crate::api::topic_compare::TopicComparisonOptions
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::TopicComparisonOptions {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::TopicComparisonProgress {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.phase.into_into_dart().into_dart(),
+            self.side_a.into_into_dart().into_dart(),
+            self.side_b.into_into_dart().into_dart(),
+            self.error_message.into_into_dart().into_dart(),
+            self.error_side.into_into_dart().into_dart(),
+            self.report.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::TopicComparisonProgress
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::TopicComparisonProgress>
+    for crate::api::topic_compare::TopicComparisonProgress
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::TopicComparisonProgress {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::TopicComparisonReport {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.side_a.into_into_dart().into_dart(),
+            self.side_b.into_into_dart().into_dart(),
+            self.depth.into_into_dart().into_dart(),
+            self.ignore_paths.into_into_dart().into_dart(),
+            self.null_equals_missing.into_into_dart().into_dart(),
+            self.start_timestamp_ms.into_into_dart().into_dart(),
+            self.end_timestamp_ms.into_into_dart().into_dart(),
+            self.scan_started_at_ms.into_into_dart().into_dart(),
+            self.duration_ms.into_into_dart().into_dart(),
+            self.cancelled.into_into_dart().into_dart(),
+            self.outdated_side.into_into_dart().into_dart(),
+            self.verdict.into_into_dart().into_dart(),
+            self.counts.into_into_dart().into_dart(),
+            self.sequence_reasons.into_into_dart().into_dart(),
+            self.structure.into_into_dart().into_dart(),
+            self.partition_sequences.into_into_dart().into_dart(),
+            self.records_without_key_same.into_into_dart().into_dart(),
+            self.samples.into_into_dart().into_dart(),
+            self.frequent_fields.into_into_dart().into_dart(),
+            self.compared_samples.into_into_dart().into_dart(),
+            self.limits.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::TopicComparisonReport
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::TopicComparisonReport>
+    for crate::api::topic_compare::TopicComparisonReport
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::TopicComparisonReport {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::TopicComparisonRequest {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.comparison_id.into_into_dart().into_dart(),
+            self.side_a.into_into_dart().into_dart(),
+            self.side_b.into_into_dart().into_dart(),
+            self.options.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::TopicComparisonRequest
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::TopicComparisonRequest>
+    for crate::api::topic_compare::TopicComparisonRequest
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::TopicComparisonRequest {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::topic_compare::TopicComparisonSide {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.profile.into_into_dart().into_dart(),
+            self.topic.into_into_dart().into_dart(),
+            self.local_schemas.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::topic_compare::TopicComparisonSide
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::topic_compare::TopicComparisonSide>
+    for crate::api::topic_compare::TopicComparisonSide
+{
+    fn into_into_dart(self) -> crate::api::topic_compare::TopicComparisonSide {
         self
     }
 }
@@ -9676,6 +11273,18 @@ impl SseEncode
     }
 }
 
+impl SseEncode
+    for StreamSink<
+        crate::api::topic_compare::TopicComparisonProgress,
+        flutter_rust_bridge::for_generated::SseCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
 impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9839,6 +11448,18 @@ impl SseEncode for crate::api::profile_crypto::BundleCryptoResult {
     }
 }
 
+impl SseEncode for crate::api::topic_compare::ClassCounts {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.equal, serializer);
+        <i64>::sse_encode(self.only_in_a, serializer);
+        <i64>::sse_encode(self.only_in_b, serializer);
+        <i64>::sse_encode(self.structure_differs, serializer);
+        <i64>::sse_encode(self.value_differs, serializer);
+        <i64>::sse_encode(self.sequence_differs, serializer);
+    }
+}
+
 impl SseEncode for crate::api::profile_tools::ClientPropertiesPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9908,6 +11529,165 @@ impl SseEncode for crate::api::kafka_types::ClusterProfile {
         <Option<String>>::sse_encode(self.environment_color, serializer);
         <Option<String>>::sse_encode(self.extra_properties, serializer);
         <Option<bool>>::sse_encode(self.headless_shared, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::CompactionRisk {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::CompactionRisk::NotCompacted => 0,
+                crate::api::topic_compare::CompactionRisk::WithinLag => 1,
+                crate::api::topic_compare::CompactionRisk::BeyondLag => 2,
+                crate::api::topic_compare::CompactionRisk::NoStartMoment => 3,
+                crate::api::topic_compare::CompactionRisk::LagUnknown => 4,
+                crate::api::topic_compare::CompactionRisk::PolicyUnknown => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonDepth {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::ComparisonDepth::LatestPerKey => 0,
+                crate::api::topic_compare::ComparisonDepth::SequencePerKey => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonLimit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::topic_compare::ComparisonLimitKind>::sse_encode(self.kind, serializer);
+        <i64>::sse_encode(self.limit, serializer);
+        <bool>::sse_encode(self.reached, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonLimitKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::ComparisonLimitKind::TrackedKeys => 0,
+                crate::api::topic_compare::ComparisonLimitKind::Structures => 1,
+                crate::api::topic_compare::ComparisonLimitKind::SamplesPerClass => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::ComparisonPhase::Reading => 0,
+                crate::api::topic_compare::ComparisonPhase::LoadingSamples => 1,
+                crate::api::topic_compare::ComparisonPhase::Finished => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonSample {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::topic_compare::DifferenceClass>::sse_encode(self.class, serializer);
+        <Option<crate::api::topic_compare::SequenceReason>>::sse_encode(self.reason, serializer);
+        <Option<String>>::sse_encode(self.key, serializer);
+        <bool>::sse_encode(self.key_is_shortened, serializer);
+        <Option<crate::api::topic_compare::SampleRecord>>::sse_encode(self.record_a, serializer);
+        <Option<crate::api::topic_compare::SampleRecord>>::sse_encode(self.record_b, serializer);
+        <Vec<crate::api::topic_compare::FieldDifference>>::sse_encode(self.differences, serializer);
+        <i64>::sse_encode(self.differences_total, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonSideId {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::ComparisonSideId::A => 0,
+                crate::api::topic_compare::ComparisonSideId::B => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonSideProgress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.records_read, serializer);
+        <Option<i64>>::sse_encode(self.estimated_total, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonSideSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.topic, serializer);
+        <String>::sse_encode(self.cluster_name, serializer);
+        <i32>::sse_encode(self.partition_count, serializer);
+        <i64>::sse_encode(self.records_read, serializer);
+        <i64>::sse_encode(self.records_without_key, serializer);
+        <i64>::sse_encode(self.undecoded_values, serializer);
+        <i64>::sse_encode(self.undecoded_keys, serializer);
+        <i64>::sse_encode(self.untracked_records, serializer);
+        <i64>::sse_encode(self.order_not_verifiable_keys, serializer);
+        <Option<i64>>::sse_encode(self.oldest_timestamp_ms, serializer);
+        <Option<i64>>::sse_encode(self.newest_timestamp_ms, serializer);
+        <Option<String>>::sse_encode(self.cleanup_policy, serializer);
+        <Option<i64>>::sse_encode(self.min_compaction_lag_ms, serializer);
+        <crate::api::topic_compare::CompactionRisk>::sse_encode(self.compaction_risk, serializer);
+        <Vec<crate::api::kafka_types::UnreadablePartition>>::sse_encode(
+            self.unreadable,
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::ComparisonVerdict {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::ComparisonVerdict::Identical => 0,
+                crate::api::topic_compare::ComparisonVerdict::SamePerKeyOnly => 1,
+                crate::api::topic_compare::ComparisonVerdict::NoDifferencesFound => 2,
+                crate::api::topic_compare::ComparisonVerdict::Differences => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -10063,6 +11843,25 @@ impl SseEncode for crate::api::connection_diagnostics::DiagnosisStage {
     }
 }
 
+impl SseEncode for crate::api::topic_compare::DifferenceClass {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::DifferenceClass::OnlyInA => 0,
+                crate::api::topic_compare::DifferenceClass::OnlyInB => 1,
+                crate::api::topic_compare::DifferenceClass::StructureDiffers => 2,
+                crate::api::topic_compare::DifferenceClass::ValueDiffers => 3,
+                crate::api::topic_compare::DifferenceClass::SequenceDiffers => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::kafka_types::DuplicateAnalysisResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10142,6 +11941,33 @@ impl SseEncode for crate::api::report_compare::FieldDelta {
         <bool>::sse_encode(self.added, serializer);
         <bool>::sse_encode(self.removed, serializer);
         <Option<i64>>::sse_encode(self.count_delta, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::FieldDifference {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <crate::api::topic_compare::FieldDifferenceKind>::sse_encode(self.kind, serializer);
+        <Option<String>>::sse_encode(self.value_a, serializer);
+        <Option<String>>::sse_encode(self.value_b, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::FieldDifferenceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::FieldDifferenceKind::OnlyInA => 0,
+                crate::api::topic_compare::FieldDifferenceKind::OnlyInB => 1,
+                crate::api::topic_compare::FieldDifferenceKind::Changed => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -10367,6 +12193,14 @@ impl SseEncode for crate::api::local_schema::FramingDto {
     }
 }
 
+impl SseEncode for crate::api::topic_compare::FrequentField {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <i64>::sse_encode(self.samples, serializer);
+    }
+}
+
 impl SseEncode for crate::api::kafka_types::HourBucket {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10575,6 +12409,26 @@ impl SseEncode for Vec<crate::api::kafka_types::ClusterProfile> {
     }
 }
 
+impl SseEncode for Vec<crate::api::topic_compare::ComparisonLimit> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::topic_compare::ComparisonLimit>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::topic_compare::ComparisonSample> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::topic_compare::ComparisonSample>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::kafka_types::ConsumerGroupLag> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10615,6 +12469,16 @@ impl SseEncode for Vec<crate::api::report_compare::FieldDelta> {
     }
 }
 
+impl SseEncode for Vec<crate::api::topic_compare::FieldDifference> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::topic_compare::FieldDifference>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::kafka_types::FieldOccurrence> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10651,6 +12515,16 @@ impl SseEncode for Vec<crate::api::filter_expr::FilterScalarDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::filter_expr::FilterScalarDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::topic_compare::FrequentField> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::topic_compare::FrequentField>::sse_encode(item, serializer);
         }
     }
 }
@@ -10775,6 +12649,16 @@ impl SseEncode for Vec<crate::api::kafka_metadata::PartitionRow> {
     }
 }
 
+impl SseEncode for Vec<crate::api::topic_compare::PartitionSequence> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::topic_compare::PartitionSequence>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::kafka_metadata::PartitionTimeProbe> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10891,6 +12775,16 @@ impl SseEncode for Vec<crate::api::connection_diagnostics::StageResult> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::connection_diagnostics::StageResult>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::topic_compare::StructureField> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::topic_compare::StructureField>::sse_encode(item, serializer);
         }
     }
 }
@@ -11232,6 +13126,16 @@ impl SseEncode for Option<crate::api::profile_crypto::BundleCryptoErrorKind> {
     }
 }
 
+impl SseEncode for Option<crate::api::topic_compare::ComparisonSideId> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::topic_compare::ComparisonSideId>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::connection_diagnostics::DiagnosisHint> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11422,12 +13326,32 @@ impl SseEncode for Option<crate::api::kafka_metadata::PartitionTimestamp> {
     }
 }
 
+impl SseEncode for Option<crate::api::topic_compare::SampleRecord> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::topic_compare::SampleRecord>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::schema_registry::SchemaFieldModelDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::schema_registry::SchemaFieldModelDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::topic_compare::SequenceReason> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::topic_compare::SequenceReason>::sse_encode(value, serializer);
         }
     }
 }
@@ -11458,6 +13382,16 @@ impl SseEncode for Option<crate::api::kafka_types::TopicAnalysisReport> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::kafka_types::TopicAnalysisReport>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::topic_compare::TopicComparisonReport> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::topic_compare::TopicComparisonReport>::sse_encode(value, serializer);
         }
     }
 }
@@ -11548,6 +13482,16 @@ impl SseEncode for Option<Vec<crate::api::kafka_consumer::KafkaHeader>> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <Vec<crate::api::kafka_consumer::KafkaHeader>>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<Vec<crate::api::topic_compare::PartitionSequence>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <Vec<crate::api::topic_compare::PartitionSequence>>::sse_encode(value, serializer);
         }
     }
 }
@@ -11659,6 +13603,33 @@ impl SseEncode for crate::api::kafka_metadata::PartitionRow {
         <Vec<i32>>::sse_encode(self.in_sync_replicas, serializer);
         <bool>::sse_encode(self.under_replicated, serializer);
         <bool>::sse_encode(self.leaderless, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::PartitionSequence {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.partition, serializer);
+        <crate::api::topic_compare::PartitionSequenceResult>::sse_encode(self.result, serializer);
+        <i64>::sse_encode(self.records_a, serializer);
+        <i64>::sse_encode(self.records_b, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::PartitionSequenceResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::PartitionSequenceResult::Same => 0,
+                crate::api::topic_compare::PartitionSequenceResult::Differs => 1,
+                crate::api::topic_compare::PartitionSequenceResult::Unknown => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -11777,6 +13748,36 @@ impl SseEncode for crate::api::diagnostics::RustLogRecord {
         <String>::sse_encode(self.target, serializer);
         <String>::sse_encode(self.message, serializer);
         <i64>::sse_encode(self.timestamp_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::SampleRecord {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.partition, serializer);
+        <i64>::sse_encode(self.offset, serializer);
+        <i64>::sse_encode(self.timestamp_ms, serializer);
+        <i64>::sse_encode(self.record_count, serializer);
+        <bool>::sse_encode(self.is_tombstone, serializer);
+        <crate::api::topic_compare::SampleRecordState>::sse_encode(self.state, serializer);
+        <Option<String>>::sse_encode(self.preview, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::SampleRecordState {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::SampleRecordState::Loaded => 0,
+                crate::api::topic_compare::SampleRecordState::Gone => 1,
+                crate::api::topic_compare::SampleRecordState::NotLoaded => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -11915,6 +13916,32 @@ impl SseEncode for crate::api::kafka_types::SearchScope {
     }
 }
 
+impl SseEncode for crate::api::topic_compare::SequenceReason {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::SequenceReason::CountDiffers => 0,
+                crate::api::topic_compare::SequenceReason::OrderDiffers => 1,
+                crate::api::topic_compare::SequenceReason::EarlierRecordDiffers => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::SequenceReasonCounts {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.count_differs, serializer);
+        <i64>::sse_encode(self.order_differs, serializer);
+        <i64>::sse_encode(self.earlier_record_differs, serializer);
+    }
+}
+
 impl SseEncode for crate::api::connection_diagnostics::ServerCheck {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -12046,6 +14073,44 @@ impl SseEncode for crate::api::connection_diagnostics::StepState {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::StructureDifferenceKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::topic_compare::StructureDifferenceKind::OnlyInA => 0,
+                crate::api::topic_compare::StructureDifferenceKind::OnlyInB => 1,
+                crate::api::topic_compare::StructureDifferenceKind::TypeDiffers => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::StructureField {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+        <crate::api::topic_compare::StructureDifferenceKind>::sse_encode(self.kind, serializer);
+        <i64>::sse_encode(self.keys_a, serializer);
+        <i64>::sse_encode(self.keys_b, serializer);
+        <Vec<String>>::sse_encode(self.types_a, serializer);
+        <Vec<String>>::sse_encode(self.types_b, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::StructureSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::topic_compare::StructureField>>::sse_encode(self.fields, serializer);
+        <i64>::sse_encode(self.total, serializer);
+        <bool>::sse_encode(self.complete, serializer);
     }
 }
 
@@ -12253,6 +14318,96 @@ impl SseEncode for crate::api::kafka_types::TopicAnalysisReport {
         );
         <Option<i64>>::sse_encode(self.tracked_field_count, serializer);
         <Option<i64>>::sse_encode(self.complete_until_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::TopicComparisonOptions {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::topic_compare::ComparisonDepth>::sse_encode(self.depth, serializer);
+        <Vec<String>>::sse_encode(self.ignore_paths, serializer);
+        <bool>::sse_encode(self.null_equals_missing, serializer);
+        <Option<i64>>::sse_encode(self.start_timestamp_ms, serializer);
+        <Option<i64>>::sse_encode(self.end_timestamp_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::TopicComparisonProgress {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::topic_compare::ComparisonPhase>::sse_encode(self.phase, serializer);
+        <crate::api::topic_compare::ComparisonSideProgress>::sse_encode(self.side_a, serializer);
+        <crate::api::topic_compare::ComparisonSideProgress>::sse_encode(self.side_b, serializer);
+        <Option<String>>::sse_encode(self.error_message, serializer);
+        <Option<crate::api::topic_compare::ComparisonSideId>>::sse_encode(
+            self.error_side,
+            serializer,
+        );
+        <Option<crate::api::topic_compare::TopicComparisonReport>>::sse_encode(
+            self.report,
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::TopicComparisonReport {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::topic_compare::ComparisonSideSummary>::sse_encode(self.side_a, serializer);
+        <crate::api::topic_compare::ComparisonSideSummary>::sse_encode(self.side_b, serializer);
+        <crate::api::topic_compare::ComparisonDepth>::sse_encode(self.depth, serializer);
+        <Vec<String>>::sse_encode(self.ignore_paths, serializer);
+        <bool>::sse_encode(self.null_equals_missing, serializer);
+        <Option<i64>>::sse_encode(self.start_timestamp_ms, serializer);
+        <Option<i64>>::sse_encode(self.end_timestamp_ms, serializer);
+        <i64>::sse_encode(self.scan_started_at_ms, serializer);
+        <i64>::sse_encode(self.duration_ms, serializer);
+        <bool>::sse_encode(self.cancelled, serializer);
+        <Option<crate::api::topic_compare::ComparisonSideId>>::sse_encode(
+            self.outdated_side,
+            serializer,
+        );
+        <crate::api::topic_compare::ComparisonVerdict>::sse_encode(self.verdict, serializer);
+        <crate::api::topic_compare::ClassCounts>::sse_encode(self.counts, serializer);
+        <crate::api::topic_compare::SequenceReasonCounts>::sse_encode(
+            self.sequence_reasons,
+            serializer,
+        );
+        <crate::api::topic_compare::StructureSummary>::sse_encode(self.structure, serializer);
+        <Option<Vec<crate::api::topic_compare::PartitionSequence>>>::sse_encode(
+            self.partition_sequences,
+            serializer,
+        );
+        <Option<bool>>::sse_encode(self.records_without_key_same, serializer);
+        <Vec<crate::api::topic_compare::ComparisonSample>>::sse_encode(self.samples, serializer);
+        <Vec<crate::api::topic_compare::FrequentField>>::sse_encode(
+            self.frequent_fields,
+            serializer,
+        );
+        <i64>::sse_encode(self.compared_samples, serializer);
+        <Vec<crate::api::topic_compare::ComparisonLimit>>::sse_encode(self.limits, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::TopicComparisonRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.comparison_id, serializer);
+        <crate::api::topic_compare::TopicComparisonSide>::sse_encode(self.side_a, serializer);
+        <crate::api::topic_compare::TopicComparisonSide>::sse_encode(self.side_b, serializer);
+        <crate::api::topic_compare::TopicComparisonOptions>::sse_encode(self.options, serializer);
+    }
+}
+
+impl SseEncode for crate::api::topic_compare::TopicComparisonSide {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::kafka_types::ClusterProfile>::sse_encode(self.profile, serializer);
+        <String>::sse_encode(self.topic, serializer);
+        <Option<crate::api::local_schema::TopicLocalSchemasDto>>::sse_encode(
+            self.local_schemas,
+            serializer,
+        );
     }
 }
 

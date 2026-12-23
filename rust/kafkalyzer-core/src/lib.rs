@@ -22,5 +22,6 @@ pub mod schema_model;
 pub mod schema_wire;
 pub mod size_stats;
 pub mod tls;
+pub mod topic_compare;
 pub mod topic_config;
 pub mod topic_time_range;

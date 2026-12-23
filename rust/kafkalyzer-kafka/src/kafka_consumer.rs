@@ -1578,6 +1578,41 @@ fn decode_raw_fallback(bytes: &[u8], binary_placeholder: &str) -> DecodedCompone
     DecodedComponent { json, text }
 }
 
+type RegistrySchemaType = schema_registry_converter::schema_registry_common::SchemaType;
+
+/// Schema types by id for one registry. Remembers failed lookups, so an
+/// unreachable registry costs one timeout per schema and not one per record.
+#[derive(Default)]
+pub(crate) struct SchemaTypeCache(
+    std::sync::RwLock<std::collections::HashMap<u32, Option<RegistrySchemaType>>>,
+);
+
+impl SchemaTypeCache {
+    fn get_or_load(
+        &self,
+        schema_id: u32,
+        load: impl FnOnce() -> Option<RegistrySchemaType>,
+    ) -> Option<RegistrySchemaType> {
+        let known = self.0.read().unwrap_or_else(|e| e.into_inner());
+        if let Some(schema_type) = known.get(&schema_id) {
+            return schema_type.clone();
+        }
+        drop(known);
+        // Loading under the lock makes other workers wait for this one lookup.
+        let mut known = self.0.write().unwrap_or_else(|e| e.into_inner());
+        known.entry(schema_id).or_insert_with(load).clone()
+    }
+}
+
+fn wire_schema_id(bytes: &[u8]) -> Option<u32> {
+    if bytes.len() < 5 || bytes[0] != 0 {
+        return None;
+    }
+    let mut id_bytes = [0u8; 4];
+    id_bytes.copy_from_slice(&bytes[1..5]);
+    Some(u32::from_be_bytes(id_bytes))
+}
+
 fn try_decode_registry<'a>(
     tokio_runtime: &Runtime,
     decoders: &Option<SrDecoders<'a>>,
@@ -1588,56 +1623,100 @@ fn try_decode_registry<'a>(
         return None;
     }
     let sr_decoders = decoders.as_ref()?;
-    if bytes.len() < 5 || bytes[0] != 0 {
-        return None;
-    }
-    let mut id_bytes = [0u8; 4];
-    id_bytes.copy_from_slice(&bytes[1..5]);
-    let schema_id = u32::from_be_bytes(id_bytes);
+    let schema_id = wire_schema_id(bytes)?;
     let registered_schema = get_cached_schema(tokio_runtime, &sr_decoders.settings, schema_id)?;
+    let json_val = decode_registry_json(
+        tokio_runtime,
+        sr_decoders,
+        &registered_schema.schema_type,
+        bytes,
+    )?;
+    let text = serde_json::to_string_pretty(&json_val).ok();
+    Some(DecodedComponent {
+        json: Some(json_val),
+        text,
+    })
+}
 
-    let mut decoded_json: Option<serde_json::Value> = None;
-    match registered_schema.schema_type {
-        schema_registry_converter::schema_registry_common::SchemaType::Avro => {
+fn decode_registry_json(
+    tokio_runtime: &Runtime,
+    sr_decoders: &SrDecoders<'_>,
+    schema_type: &RegistrySchemaType,
+    bytes: &[u8],
+) -> Option<serde_json::Value> {
+    match schema_type {
+        RegistrySchemaType::Avro => {
             let future = sr_decoders.avro.decode_with_schema(Some(bytes));
-            if let Ok(Some(decoded_result)) = tokio_runtime.block_on(future) {
-                let schema = &decoded_result.schema.parsed;
-                let mut resolved_schemas = std::collections::HashMap::new();
-                kafkalyzer_core::avro_utils::extract_named_schemas(schema, &mut resolved_schemas);
-                if let Ok(json_val) = kafkalyzer_core::avro_utils::convert_avro_value(
-                    &decoded_result.value,
-                    Some(schema),
-                    &resolved_schemas,
-                ) {
-                    decoded_json = Some(json_val);
+            let decoded_result = tokio_runtime.block_on(future).ok()??;
+            let schema = &decoded_result.schema.parsed;
+            let mut resolved_schemas = std::collections::HashMap::new();
+            kafkalyzer_core::avro_utils::extract_named_schemas(schema, &mut resolved_schemas);
+            kafkalyzer_core::avro_utils::convert_avro_value(
+                &decoded_result.value,
+                Some(schema),
+                &resolved_schemas,
+            )
+            .ok()
+        }
+        RegistrySchemaType::Json => {
+            let future = sr_decoders.json.decode(Some(bytes));
+            Some(tokio_runtime.block_on(future).ok()??.value)
+        }
+        RegistrySchemaType::Protobuf => {
+            let future = sr_decoders.proto.decode_with_context(Some(bytes));
+            let decoded_result = tokio_runtime.block_on(future).ok()??;
+            Some(kafkalyzer_core::proto_json::convert_protofish_message(
+                &decoded_result.value,
+                &decoded_result.context.context,
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// The JSON form of a schema-encoded record side, without rendering text.
+/// `None` when neither the registry nor the local schema decodes it.
+pub(crate) fn decode_side_json(
+    tokio_runtime: &Runtime,
+    decoders: &Option<SrDecoders<'_>>,
+    schema_types: &SchemaTypeCache,
+    bytes: &[u8],
+    local: Option<&SideLocalSchema>,
+) -> Option<serde_json::Value> {
+    let from_registry = || {
+        let sr_decoders = decoders.as_ref()?;
+        let schema_id = wire_schema_id(bytes)?;
+        let schema_type = schema_types.get_or_load(schema_id, || {
+            let lookup = schema_registry_converter::async_impl::schema_registry::get_schema_by_id(
+                schema_id,
+                &sr_decoders.settings,
+            );
+            match tokio_runtime.block_on(lookup) {
+                Ok(schema) => Some(schema.schema_type),
+                Err(error) => {
+                    log::warn!("Schema {schema_id} could not be loaded: {error}");
+                    None
                 }
             }
+        })?;
+        decode_registry_json(tokio_runtime, sr_decoders, &schema_type, bytes)
+    };
+    let Some(local) = local else {
+        return from_registry();
+    };
+    if local.mode() == LocalSchemaMode::Fallback {
+        if let Some(json) = from_registry() {
+            return Some(json);
         }
-        schema_registry_converter::schema_registry_common::SchemaType::Json => {
-            let future = sr_decoders.json.decode(Some(bytes));
-            if let Ok(Some(decoded_result)) = tokio_runtime.block_on(future) {
-                decoded_json = Some(decoded_result.value);
-            }
-        }
-        schema_registry_converter::schema_registry_common::SchemaType::Protobuf => {
-            let future = sr_decoders.proto.decode_with_context(Some(bytes));
-            if let Ok(Some(decoded_result)) = tokio_runtime.block_on(future) {
-                decoded_json = Some(kafkalyzer_core::proto_json::convert_protofish_message(
-                    &decoded_result.value,
-                    &decoded_result.context.context,
-                ));
-            }
-        }
-        _ => {}
     }
-
-    decoded_json.map(|json_val| {
-        let text = serde_json::to_string_pretty(&json_val).ok();
-        DecodedComponent {
-            json: Some(json_val),
-            text,
+    match local {
+        SideLocalSchema::Loaded { schema, .. } => {
+            kafkalyzer_core::local_schema::decode_with_local(schema, bytes)
+                .ok()?
+                .json
         }
-    })
+        SideLocalSchema::LoadError { .. } => None,
+    }
 }
 
 pub(crate) fn decode_component<'a>(

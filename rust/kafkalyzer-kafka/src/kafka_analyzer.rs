@@ -26,15 +26,17 @@ use kafkalyzer_core::size_stats::SizeSample;
 use rdkafka::consumer::{BaseConsumer, Consumer};
 use rdkafka::error::KafkaError;
 use rdkafka::topic_partition_list::{Offset, TopicPartitionList};
-use rdkafka::Message as KafkaMessageTrait;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::kafka_consumer::{create_sr_settings, setup_schema_registry, StreamSink};
 use crate::kafka_utils::create_config;
+use crate::partition_scan::{
+    assign_ranges, limit_fetch_size, worker_count, PartitionScan, RawRecord, ScanRecorder,
+};
 
 #[derive(Clone, Debug)]
 pub struct CompiledValueFilter {
@@ -1266,31 +1268,6 @@ impl AnalyzerAccumulator {
     }
 }
 
-/// Pure range check: is there anything left to read between the consumer's
-/// next offset and the scan end target, given fresh watermarks?
-fn remaining_range_nonempty(low: i64, high: i64, next_offset: i64, end_off: i64) -> bool {
-    next_offset.max(low) < end_off.min(high)
-}
-
-/// Called when a worker has been idle for a while: re-query the broker's
-/// watermarks to decide whether the partition still has data pending (broker
-/// throttling / slow fetch) or whether the remaining range disappeared
-/// (retention / compaction), in which case the partition can be finalized.
-/// Transient errors keep the worker polling — PartitionEOF or the cancel flag
-/// will terminate it.
-fn partition_may_have_more_data(
-    consumer: &BaseConsumer,
-    topic: &str,
-    partition: i32,
-    next_offset: i64,
-    end_off: i64,
-) -> bool {
-    match consumer.fetch_watermarks(topic, partition, Duration::from_secs(5)) {
-        Ok((low, high)) => remaining_range_nonempty(low, high, next_offset, end_off),
-        Err(_) => true,
-    }
-}
-
 fn hex_preview(bytes: &[u8]) -> String {
     let len = bytes.len().min(8);
     bytes[..len]
@@ -1317,13 +1294,13 @@ fn map_offset_for_time_element(offset: Offset, err: Result<(), KafkaError>) -> T
     }
 }
 
-struct ResolvedScanPlan {
-    plan: ScanPlan,
+pub(crate) struct ResolvedScanPlan {
+    pub(crate) plan: ScanPlan,
     started_after_low: HashSet<i32>,
     ended_before_high: HashSet<i32>,
 }
 
-fn resolve_scan_plan(
+pub(crate) fn resolve_scan_plan(
     profile: &ClusterProfile,
     consumer: Option<&BaseConsumer>,
     topic: &str,
@@ -1551,6 +1528,7 @@ pub fn analyze_topic_content(
     config.set("fetch.wait.max.ms", "50");
     config.set("fetch.message.max.bytes", "10485760"); // 10MB
     config.set("queued.min.messages", "100000");
+    limit_fetch_size(&mut config);
     // Cap prefetch memory per partition (librdkafka default is 64MB/partition)
     config.set("queued.max.messages.kbytes", "16384"); // 16MB
 
@@ -1618,13 +1596,7 @@ pub fn analyze_topic_content(
         return Ok(());
     }
 
-    let mut tpl = TopicPartitionList::new();
     let total_messages_to_scan: i64 = plan.planned_total;
-    for r in &plan.ranges {
-        if r.start < r.end {
-            tpl.add_partition_offset(&topic, r.partition, Offset::Offset(r.start))?;
-        }
-    }
 
     let time_window = if effective_scope.start_timestamp_ms.is_some()
         || effective_scope.end_timestamp_ms.is_some()
@@ -1675,7 +1647,7 @@ pub fn analyze_topic_content(
         );
     }
 
-    if total_messages_to_scan == 0 || tpl.count() == 0 {
+    if total_messages_to_scan == 0 {
         let report = accumulator.to_report(0);
         let progress = TopicAnalysisProgress {
             scanned_messages: 0,
@@ -1691,22 +1663,10 @@ pub fn analyze_topic_content(
         return Ok(());
     }
 
-    // Assign planned partitions
     let consumer = Arc::new(consumer);
-    consumer.assign(&tpl)?;
+    let tasks = assign_ranges(&consumer, &topic, &plan.ranges)?;
 
-    // Split partition queues so planned partitions can be read concurrently in parallel
-    let mut active_partition_queues = Vec::new();
-    for r in &plan.ranges {
-        if r.start < r.end {
-            if let Some(queue) = consumer.split_partition_queue(&topic, r.partition) {
-                active_partition_queues.push((r.partition, queue, r.start, r.end));
-            }
-        }
-    }
-
-    let active_count = active_partition_queues.len();
-    if active_count == 0 {
+    if tasks.is_empty() {
         let report = accumulator.to_report(0);
         let progress = TopicAnalysisProgress {
             scanned_messages: 0,
@@ -1722,18 +1682,7 @@ pub fn analyze_topic_content(
         return Ok(());
     }
 
-    let num_workers = active_count.min(64);
-    type WorkerTask = (
-        i32,
-        rdkafka::consumer::base_consumer::PartitionQueue<rdkafka::consumer::DefaultConsumerContext>,
-        i64,
-        i64,
-    );
-    let mut worker_tasks: Vec<Vec<WorkerTask>> = (0..num_workers).map(|_| Vec::new()).collect();
-    for (i, item) in active_partition_queues.into_iter().enumerate() {
-        worker_tasks[i % num_workers].push(item);
-    }
-
+    let num_workers = worker_count(&tasks);
     let worker_accumulators: Vec<Arc<std::sync::Mutex<AnalyzerAccumulator>>> = (0..num_workers)
         .map(|_| {
             let mut acc = AnalyzerAccumulator::with_scope_and_fingerprints(
@@ -1753,7 +1702,6 @@ pub fn analyze_topic_content(
         })
         .collect();
 
-    let active_workers = Arc::new(std::sync::atomic::AtomicUsize::new(num_workers));
     let scan_start = Instant::now();
     let mut main_acc = AnalyzerAccumulator::with_scope_and_fingerprints(
         topic.clone(),
@@ -1769,267 +1717,70 @@ pub fn analyze_topic_content(
     );
     main_acc.cleanup_policy_unknown = cleanup_policy_unknown;
 
-    let end_offsets: HashMap<i32, i64> = plan.ranges.iter().map(|r| (r.partition, r.end)).collect();
-    let compiled_filter_ref = compiled_filter.as_ref();
-
-    std::thread::scope(|s| {
-        for (w_idx, tasks) in worker_tasks.into_iter().enumerate() {
-            let w_acc_arc = worker_accumulators[w_idx].clone();
-            let active_workers = active_workers.clone();
-            let cancel_flag = &cancel_flag;
-            let tokio_runtime = &tokio_runtime;
-            let decoders = &decoders;
-            let topic = &topic;
-            let worker_consumer = consumer.clone();
-            let compiled_filter = compiled_filter_ref;
-            let loaded_local = Arc::clone(&loaded_local);
-
-            s.spawn(move || {
-                let mut local_acc = w_acc_arc.lock().unwrap().clone();
-                let mut last_sync = Instant::now();
-
-                if tasks.len() == 1 {
-                    let (p_id, queue, start_off, end_off) = &tasks[0];
-                    let mut last_off = *start_off - 1;
-                    let mut last_msg_time = Instant::now();
-
-                    while !cancel_flag.load(Ordering::Relaxed) {
-                        if last_off + 1 >= *end_off {
-                            break;
-                        }
-                        match queue.poll(Duration::from_millis(50)) {
-                            Some(Ok(msg)) => {
-                                let off = msg.offset();
-                                if off < *start_off {
-                                    continue;
-                                }
-                                if off >= *end_off {
-                                    break;
-                                }
-                                last_msg_time = Instant::now();
-                                last_off = off;
-
-                                let ts_ms = msg.timestamp().to_millis().unwrap_or(0);
-                                let key = msg.key();
-                                let payload = msg.payload();
-
-                                decode_and_record_for_analysis(
-                                    &mut local_acc,
-                                    *p_id,
-                                    off,
-                                    ts_ms,
-                                    key,
-                                    payload,
-                                    tokio_runtime,
-                                    decoders,
-                                    key_is_avro,
-                                    value_is_avro,
-                                    &loaded_local,
-                                    compiled_filter,
-                                );
-
-                                if off + 1 >= *end_off {
-                                    break;
-                                }
-
-                                if last_sync.elapsed() >= Duration::from_millis(250) {
-                                    if let Ok(mut shared) = w_acc_arc.lock() {
-                                        *shared = local_acc.clone();
-                                    }
-                                    last_sync = Instant::now();
-                                }
-                            }
-                            Some(Err(rdkafka::error::KafkaError::PartitionEOF(_))) => {
-                                // Authoritative end-of-log signal — partition done.
-                                break;
-                            }
-                            Some(Err(_)) => {}
-                            None => {
-                                // Idle is NOT treated as completion: under fetch
-                                // skew or broker throttling a partition can starve
-                                // for seconds while data is still pending. Only
-                                // finalize if the remaining range is really gone.
-                                if last_msg_time.elapsed() >= Duration::from_secs(5) {
-                                    if partition_may_have_more_data(
-                                        &worker_consumer,
-                                        topic,
-                                        *p_id,
-                                        last_off + 1,
-                                        *end_off,
-                                    ) {
-                                        last_msg_time = Instant::now();
-                                    } else {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    let mut remaining_tasks: Vec<_> = tasks
-                        .into_iter()
-                        .map(|(p, q, s, e)| (p, q, s, s - 1, e, Instant::now()))
-                        .collect();
-
-                    while !remaining_tasks.is_empty() && !cancel_flag.load(Ordering::Relaxed) {
-                        let mut any_polled = false;
-                        remaining_tasks.retain_mut(
-                            |(p_id, queue, start_off, last_off, end_off, last_msg_time)| {
-                                if *last_off + 1 >= *end_off {
-                                    return false;
-                                }
-                                match queue.poll(Duration::from_millis(10)) {
-                                    Some(Ok(msg)) => {
-                                        any_polled = true;
-                                        let off = msg.offset();
-                                        if off < *start_off {
-                                            return true;
-                                        }
-                                        if off >= *end_off {
-                                            return false;
-                                        }
-                                        *last_msg_time = Instant::now();
-                                        *last_off = off;
-
-                                        let ts_ms = msg.timestamp().to_millis().unwrap_or(0);
-                                        let key = msg.key();
-                                        let payload = msg.payload();
-
-                                        decode_and_record_for_analysis(
-                                            &mut local_acc,
-                                            *p_id,
-                                            off,
-                                            ts_ms,
-                                            key,
-                                            payload,
-                                            tokio_runtime,
-                                            decoders,
-                                            key_is_avro,
-                                            value_is_avro,
-                                            &loaded_local,
-                                            compiled_filter,
-                                        );
-
-                                        if off + 1 >= *end_off {
-                                            return false;
-                                        }
-                                        true
-                                    }
-                                    Some(Err(rdkafka::error::KafkaError::PartitionEOF(_))) => false,
-                                    Some(Err(_)) => true,
-                                    None => {
-                                        // Idle is NOT completion — recheck the
-                                        // watermarks before finalizing a partition.
-                                        if last_msg_time.elapsed() >= Duration::from_secs(5) {
-                                            if partition_may_have_more_data(
-                                                &worker_consumer,
-                                                topic,
-                                                *p_id,
-                                                *last_off + 1,
-                                                *end_off,
-                                            ) {
-                                                *last_msg_time = Instant::now();
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        } else {
-                                            true
-                                        }
-                                    }
-                                }
-                            },
-                        );
-
-                        if last_sync.elapsed() >= Duration::from_millis(250) {
-                            if let Ok(mut shared) = w_acc_arc.lock() {
-                                *shared = local_acc.clone();
-                            }
-                            last_sync = Instant::now();
-                        }
-
-                        if !any_polled {
-                            std::thread::yield_now();
-                        }
-                    }
-                }
-
-                if let Ok(mut shared) = w_acc_arc.lock() {
-                    *shared = local_acc;
-                }
-                active_workers.fetch_sub(1, Ordering::SeqCst);
-            });
-        }
-
-        // Main thread: services consumer.poll and reports progress
-        let mut last_emit = Instant::now();
-        while active_workers.load(Ordering::SeqCst) > 0 && !cancel_flag.load(Ordering::Relaxed) {
-            if let Some(Ok(msg)) = consumer.poll(Duration::from_millis(50)) {
-                let p = msg.partition();
-                let off = msg.offset();
-                let end_off = end_offsets.get(&p).copied().unwrap_or(0);
-                if off < end_off {
-                    let ts_ms = msg.timestamp().to_millis().unwrap_or(0);
-                    let key = msg.key();
-                    let payload = msg.payload();
-                    decode_and_record_for_analysis(
-                        &mut main_acc,
-                        p,
-                        off,
-                        ts_ms,
-                        key,
-                        payload,
-                        tokio_runtime,
-                        &decoders,
-                        key_is_avro,
-                        value_is_avro,
-                        &loaded_local,
-                        compiled_filter_ref,
-                    );
-                }
-            }
-
-            if last_emit.elapsed() >= Duration::from_millis(250) {
-                let mut snapshot = accumulator.clone();
-                for shared in &worker_accumulators {
-                    if let Ok(acc) = shared.lock() {
-                        snapshot.merge(&acc);
-                    }
-                }
-                snapshot.merge(&main_acc);
-
-                let elapsed_sec = scan_start.elapsed().as_secs_f64();
-                let scanned = snapshot.total_messages;
-                let mps = if elapsed_sec > 0.0 {
-                    scanned as f64 / elapsed_sec
-                } else {
-                    0.0
-                };
-                let pct = if total_messages_to_scan > 0 {
-                    (scanned as f64 / total_messages_to_scan as f64).min(0.99)
-                } else {
-                    0.0
-                };
-
-                let partial_report = snapshot.to_report(scan_start.elapsed().as_millis() as i64);
-                let progress = TopicAnalysisProgress {
-                    scanned_messages: scanned,
-                    total_messages_to_scan,
-                    progress: pct,
-                    messages_per_second: mps,
-                    current_partition: -1,
-                    is_complete: false,
-                    error_message: None,
-                    partial_report: Some(partial_report),
-                };
-
-                if sink.add(progress).is_err() {
-                    cancel_flag.store(true, Ordering::Relaxed);
-                    break;
-                }
-                last_emit = Instant::now();
+    let decoding = AnalysisDecoding {
+        tokio_runtime,
+        decoders: &decoders,
+        key_is_avro,
+        value_is_avro,
+        loaded_local: &loaded_local,
+        compiled_filter: compiled_filter.as_ref(),
+    };
+    let mut workers: Vec<AnalysisRecorder> = worker_accumulators
+        .iter()
+        .map(|shared| AnalysisRecorder {
+            acc: shared.lock().unwrap().clone(),
+            shared: Some(Arc::clone(shared)),
+            decoding: &decoding,
+        })
+        .collect();
+    let mut main_recorder = AnalysisRecorder {
+        acc: main_acc,
+        shared: None,
+        decoding: &decoding,
+    };
+    let watermark_client: BaseConsumer = config.create()?;
+    let scan = PartitionScan {
+        consumer: &consumer,
+        watermark_client: &watermark_client,
+        topic: &topic,
+        cancel_flag: &cancel_flag,
+        give_up_after: None,
+    };
+    scan.run(tasks, &mut workers, &mut main_recorder, |main| {
+        let mut snapshot = accumulator.clone();
+        for shared in &worker_accumulators {
+            if let Ok(acc) = shared.lock() {
+                snapshot.merge(&acc);
             }
         }
+        snapshot.merge(&main.acc);
+
+        let elapsed_sec = scan_start.elapsed().as_secs_f64();
+        let scanned = snapshot.total_messages;
+        let mps = if elapsed_sec > 0.0 {
+            scanned as f64 / elapsed_sec
+        } else {
+            0.0
+        };
+        let pct = if total_messages_to_scan > 0 {
+            (scanned as f64 / total_messages_to_scan as f64).min(0.99)
+        } else {
+            0.0
+        };
+
+        let partial_report = snapshot.to_report(scan_start.elapsed().as_millis() as i64);
+        let progress = TopicAnalysisProgress {
+            scanned_messages: scanned,
+            total_messages_to_scan,
+            progress: pct,
+            messages_per_second: mps,
+            current_partition: -1,
+            is_complete: false,
+            error_message: None,
+            partial_report: Some(partial_report),
+        };
+
+        sink.add(progress).is_ok()
     });
 
     // Final Report
@@ -2039,7 +1790,7 @@ pub fn analyze_topic_content(
             final_acc.merge(&acc);
         }
     }
-    final_acc.merge(&main_acc);
+    final_acc.merge(&main_recorder.acc);
 
     let total_duration_ms = scan_start.elapsed().as_millis() as i64;
     let final_report = final_acc.to_report(total_duration_ms);
@@ -2108,6 +1859,47 @@ pub(crate) fn resolve_cleanup_policy(
     }
 }
 
+struct AnalysisDecoding<'a, 'd> {
+    tokio_runtime: &'a tokio::runtime::Runtime,
+    decoders: &'a Option<crate::kafka_consumer::SrDecoders<'d>>,
+    key_is_avro: bool,
+    value_is_avro: bool,
+    loaded_local: &'a crate::local_schema_loader::LoadedTopicLocalSchemas,
+    compiled_filter: Option<&'a CompiledValueFilter>,
+}
+
+struct AnalysisRecorder<'a, 'd> {
+    acc: AnalyzerAccumulator,
+    /// Snapshot the progress report is built from; `None` on the main thread.
+    shared: Option<Arc<std::sync::Mutex<AnalyzerAccumulator>>>,
+    decoding: &'a AnalysisDecoding<'a, 'd>,
+}
+
+impl ScanRecorder for AnalysisRecorder<'_, '_> {
+    fn record(&mut self, record: RawRecord<'_>) {
+        decode_and_record_for_analysis(
+            &mut self.acc,
+            record.partition,
+            record.offset,
+            record.timestamp_ms,
+            record.key,
+            record.payload,
+            self.decoding.tokio_runtime,
+            self.decoding.decoders,
+            self.decoding.key_is_avro,
+            self.decoding.value_is_avro,
+            self.decoding.loaded_local,
+            self.decoding.compiled_filter,
+        );
+    }
+
+    fn publish(&mut self) {
+        if let Some(mut shared) = self.shared.as_ref().and_then(|s| s.lock().ok()) {
+            *shared = self.acc.clone();
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn decode_and_record_for_analysis<'a>(
     acc: &mut AnalyzerAccumulator,
@@ -2171,6 +1963,7 @@ fn decode_and_record_for_analysis<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::partition_scan::remaining_range_nonempty;
 
     #[test]
     fn a_scan_above_the_sample_limit_reports_estimated_percentiles() {

@@ -20,6 +20,8 @@ import 'package:kafkalyzer/src/features/topic/topic_utils.dart';
 import 'package:kafkalyzer/src/features/cluster/presentation/controllers/active_connection_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_comparison_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/widgets/comparison/topic_comparison_view.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_config_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
@@ -66,6 +68,7 @@ class _TopicDetailViewState extends State<TopicDetailView>
   late final ActiveConnectionController activeController;
   late MessageStreamController streamController;
   late TopicAnalysisController analysisController;
+  late TopicComparisonController comparisonController;
   late TopicFactsController factsController;
   late TopicTabSearchController searchController;
   late final SchemaController schemaController;
@@ -141,6 +144,17 @@ class _TopicDetailViewState extends State<TopicDetailView>
     startStreaming();
   }
 
+  void _showKeyRecords(String key, int count) => _handleDuplicateNavigation(
+    DuplicateNavigationTarget(
+      key: key,
+      payloadPreview: '',
+      count: count,
+      samplePartition: 0,
+      sampleOffset: 0,
+      scope: DuplicateDetectionScope.keyAndPayload,
+    ),
+  );
+
   void _navigateToMessage(int partition, int offset) {
     searchController.batchUpdate(() {
       searchController.setViewMode(TopicViewMode.messages);
@@ -171,6 +185,7 @@ class _TopicDetailViewState extends State<TopicDetailView>
     final viewControllers = getIt<TopicController>().viewControllers;
     streamController = viewControllers.stream(key);
     analysisController = viewControllers.analysis(key);
+    comparisonController = viewControllers.comparison(key);
     factsController = viewControllers.facts(
       key,
       widget.profile,
@@ -432,7 +447,8 @@ class _TopicDetailViewState extends State<TopicDetailView>
                   onClose: () {
                     final isRunning =
                         streamController.isStreaming ||
-                        analysisController.isAnalyzing;
+                        analysisController.isAnalyzing ||
+                        comparisonController.isComparing;
                     confirmCloseTab(
                       context,
                       isOperationRunning: isRunning,
@@ -574,6 +590,16 @@ class _TopicDetailViewState extends State<TopicDetailView>
                   controller: analysisController,
                   onNavigateToTarget: _handleDuplicateNavigation,
                   onNavigateToMessage: _navigateToMessage,
+                ),
+              ),
+            ] else if (viewMode == TopicViewMode.compare) ...[
+              Expanded(
+                child: TopicComparisonView(
+                  profile: widget.profile,
+                  topicName: widget.topic.name,
+                  controller: comparisonController,
+                  onOpenMessage: _navigateToMessage,
+                  onShowKeyRecords: _showKeyRecords,
                 ),
               ),
             ] else ...[
