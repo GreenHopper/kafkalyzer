@@ -12,7 +12,9 @@ use kafkalyzer_core::analysis_scope::{
 use kafkalyzer_core::duplicate_fingerprint::{
     compute_message_fingerprint, BoundedFingerprintSet, FingerprintOutcome, MessageFingerprint,
 };
-use kafkalyzer_core::json_path::{build_canonical_path, render_for_statistics, FieldPath};
+use kafkalyzer_core::json_path::{
+    build_canonical_path, format_scalar_for_statistics, matches_statistics_value, FieldPath,
+};
 use kafkalyzer_core::kafka_types::{
     AnalysisScopeSummary, ClusterProfile, DuplicateAnalysisResult, DuplicateDetectionScope,
     FieldOccurrence, FieldValueFilter, FieldValueOccurrence, HourBucket, HourlyCount,
@@ -24,15 +26,17 @@ use kafkalyzer_core::size_stats::SizeSample;
 use rdkafka::consumer::{BaseConsumer, Consumer};
 use rdkafka::error::KafkaError;
 use rdkafka::topic_partition_list::{Offset, TopicPartitionList};
-use rdkafka::Message as KafkaMessageTrait;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::kafka_consumer::{create_sr_settings, setup_schema_registry, StreamSink};
 use crate::kafka_utils::create_config;
+use crate::partition_scan::{
+    assign_ranges, limit_fetch_size, worker_count, PartitionScan, RawRecord, ScanRecorder,
+};
 
 #[derive(Clone, Debug)]
 pub struct CompiledValueFilter {
@@ -111,6 +115,32 @@ pub struct PartitionStatsAccumulator {
     pub latest_timestamp_ms: Option<i64>,
 }
 
+fn record_single_value(
+    field_value_counts: &mut HashMap<String, HashMap<String, i64>>,
+    field_value_truncated: &mut HashMap<String, HashMap<String, bool>>,
+    capped_value_fields: &mut HashSet<String>,
+    field_path: &str,
+    v_str: String,
+    truncated: bool,
+) -> bool {
+    let val_map = field_value_counts
+        .entry(field_path.to_string())
+        .or_default();
+    if val_map.len() < MAX_VALUES_PER_FIELD || val_map.contains_key(&v_str) {
+        *val_map.entry(v_str.clone()).or_insert(0) += 1;
+        if truncated {
+            field_value_truncated
+                .entry(field_path.to_string())
+                .or_default()
+                .insert(v_str, true);
+        }
+        true
+    } else {
+        capped_value_fields.insert(field_path.to_string());
+        false
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn record_object_fields(
     field_counts: &mut HashMap<String, i64>,
@@ -132,41 +162,74 @@ fn record_object_fields(
         let field_path = build_canonical_path(segments);
 
         // Record field occurrence (bounded up to MAX_TRACKED_FIELDS)
-        if field_counts.len() < MAX_TRACKED_FIELDS || field_counts.contains_key(&field_path) {
-            *field_counts.entry(field_path.clone()).or_insert(0) += 1;
-        } else {
-            *field_cap_reached = true;
-        }
-
-        // Check scalar value for top_values tracking
-        let (val_str, truncated) = match v {
-            Value::String(s) => {
-                let char_count = s.chars().count();
-                if char_count <= MAX_VALUE_CHARS {
-                    (Some(s.clone()), false)
-                } else {
-                    let prefix: String = s.chars().take(MAX_VALUE_CHARS - 3).collect();
-                    (Some(format!("{}...", prefix)), true)
-                }
-            }
-            Value::Number(n) => (Some(n.to_string()), false),
-            Value::Bool(b) => (Some(b.to_string()), false),
-            Value::Null => (Some("null".to_string()), false),
-            _ => (None, false),
-        };
-
-        if let Some(v_str) = val_str {
-            let val_map = field_value_counts.entry(field_path.clone()).or_default();
-            if val_map.len() < MAX_VALUES_PER_FIELD || val_map.contains_key(&v_str) {
-                *val_map.entry(v_str.clone()).or_insert(0) += 1;
-                if truncated {
-                    field_value_truncated
-                        .entry(field_path.clone())
-                        .or_default()
-                        .insert(v_str, true);
-                }
+        let field_tracked =
+            if field_counts.len() < MAX_TRACKED_FIELDS || field_counts.contains_key(&field_path) {
+                *field_counts.entry(field_path.clone()).or_insert(0) += 1;
+                true
             } else {
-                capped_value_fields.insert(field_path.clone());
+                *field_cap_reached = true;
+                false
+            };
+
+        if field_tracked {
+            match v {
+                Value::Array(items) => {
+                    if items.len() == 1 {
+                        if let Some((v_str, truncated)) =
+                            format_scalar_for_statistics(&items[0], MAX_VALUE_CHARS)
+                        {
+                            record_single_value(
+                                field_value_counts,
+                                field_value_truncated,
+                                capped_value_fields,
+                                &field_path,
+                                v_str,
+                                truncated,
+                            );
+                        }
+                    } else if items.len() > 1 {
+                        let mut seen_in_message: Option<HashSet<String>> = None;
+                        for item in items {
+                            let Some((v_str, truncated)) =
+                                format_scalar_for_statistics(item, MAX_VALUE_CHARS)
+                            else {
+                                continue;
+                            };
+                            if seen_in_message
+                                .as_ref()
+                                .is_some_and(|seen| seen.contains(&v_str))
+                            {
+                                continue;
+                            }
+                            if record_single_value(
+                                field_value_counts,
+                                field_value_truncated,
+                                capped_value_fields,
+                                &field_path,
+                                v_str.clone(),
+                                truncated,
+                            ) {
+                                seen_in_message
+                                    .get_or_insert_with(HashSet::new)
+                                    .insert(v_str);
+                            }
+                        }
+                    }
+                }
+                _ => {
+                    if let Some((v_str, truncated)) =
+                        format_scalar_for_statistics(v, MAX_VALUE_CHARS)
+                    {
+                        record_single_value(
+                            field_value_counts,
+                            field_value_truncated,
+                            capped_value_fields,
+                            &field_path,
+                            v_str,
+                            truncated,
+                        );
+                    }
+                }
             }
         }
 
@@ -188,7 +251,7 @@ fn record_object_fields(
                 *depth_limit_reached = true;
             }
         }
-        // Note: Arrays are NOT descended.
+        // Note: Arrays are NOT descended into separate field paths.
 
         segments.pop();
     }
@@ -405,17 +468,22 @@ impl AnalyzerAccumulator {
         }
 
         for (f, count) in &other.field_counts {
-            if self.field_counts.len() < 500 || self.field_counts.contains_key(f) {
+            if self.field_counts.len() < MAX_TRACKED_FIELDS || self.field_counts.contains_key(f) {
                 *self.field_counts.entry(f.clone()).or_insert(0) += count;
+            } else {
+                self.field_cap_reached = true;
             }
         }
 
         for (f, val_map) in &other.field_value_counts {
+            if !self.field_counts.contains_key(f) {
+                continue;
+            }
             let self_val_map = self.field_value_counts.entry(f.clone()).or_default();
             let other_trunc_map = other.field_value_truncated.get(f);
             let self_trunc_map = self.field_value_truncated.entry(f.clone()).or_default();
             for (v, count) in val_map {
-                if self_val_map.len() < 200 || self_val_map.contains_key(v) {
+                if self_val_map.len() < MAX_VALUES_PER_FIELD || self_val_map.contains_key(v) {
                     *self_val_map.entry(v.clone()).or_insert(0) += count;
                     if let Some(tm) = other_trunc_map {
                         if let Some(&tr) = tm.get(v) {
@@ -766,25 +834,20 @@ impl AnalyzerAccumulator {
                 if let Some(json_val) = json_ref {
                     if let Some(field_val) = filter.path.lookup(json_val) {
                         filter_acc.messages_with_field += 1;
-                        if let Some(rendered) = render_for_statistics(field_val) {
-                            if rendered == filter.target_value {
-                                filter_acc.matched_messages += 1;
-                                if timestamp_ms > 0 {
-                                    let in_range = if let Some(ref_ms) = self.scan_reference_time_ms
-                                    {
-                                        let min_ts = ref_ms - 366 * 24 * 3_600_000;
-                                        let max_ts = ref_ms + 24 * 3_600_000;
-                                        timestamp_ms >= min_ts && timestamp_ms <= max_ts
-                                    } else {
-                                        true
-                                    };
-                                    if in_range {
-                                        let epoch_hour = timestamp_ms.div_euclid(3_600_000);
-                                        *filter_acc
-                                            .matched_timeline
-                                            .entry(epoch_hour)
-                                            .or_insert(0) += 1;
-                                    }
+                        if matches_statistics_value(field_val, &filter.target_value) {
+                            filter_acc.matched_messages += 1;
+                            if timestamp_ms > 0 {
+                                let in_range = if let Some(ref_ms) = self.scan_reference_time_ms {
+                                    let min_ts = ref_ms - 366 * 24 * 3_600_000;
+                                    let max_ts = ref_ms + 24 * 3_600_000;
+                                    timestamp_ms >= min_ts && timestamp_ms <= max_ts
+                                } else {
+                                    true
+                                };
+                                if in_range {
+                                    let epoch_hour = timestamp_ms.div_euclid(3_600_000);
+                                    *filter_acc.matched_timeline.entry(epoch_hour).or_insert(0) +=
+                                        1;
                                 }
                             }
                         }
@@ -1205,31 +1268,6 @@ impl AnalyzerAccumulator {
     }
 }
 
-/// Pure range check: is there anything left to read between the consumer's
-/// next offset and the scan end target, given fresh watermarks?
-fn remaining_range_nonempty(low: i64, high: i64, next_offset: i64, end_off: i64) -> bool {
-    next_offset.max(low) < end_off.min(high)
-}
-
-/// Called when a worker has been idle for a while: re-query the broker's
-/// watermarks to decide whether the partition still has data pending (broker
-/// throttling / slow fetch) or whether the remaining range disappeared
-/// (retention / compaction), in which case the partition can be finalized.
-/// Transient errors keep the worker polling — PartitionEOF or the cancel flag
-/// will terminate it.
-fn partition_may_have_more_data(
-    consumer: &BaseConsumer,
-    topic: &str,
-    partition: i32,
-    next_offset: i64,
-    end_off: i64,
-) -> bool {
-    match consumer.fetch_watermarks(topic, partition, Duration::from_secs(5)) {
-        Ok((low, high)) => remaining_range_nonempty(low, high, next_offset, end_off),
-        Err(_) => true,
-    }
-}
-
 fn hex_preview(bytes: &[u8]) -> String {
     let len = bytes.len().min(8);
     bytes[..len]
@@ -1256,13 +1294,13 @@ fn map_offset_for_time_element(offset: Offset, err: Result<(), KafkaError>) -> T
     }
 }
 
-struct ResolvedScanPlan {
-    plan: ScanPlan,
+pub(crate) struct ResolvedScanPlan {
+    pub(crate) plan: ScanPlan,
     started_after_low: HashSet<i32>,
     ended_before_high: HashSet<i32>,
 }
 
-fn resolve_scan_plan(
+pub(crate) fn resolve_scan_plan(
     profile: &ClusterProfile,
     consumer: Option<&BaseConsumer>,
     topic: &str,
@@ -1490,6 +1528,7 @@ pub fn analyze_topic_content(
     config.set("fetch.wait.max.ms", "50");
     config.set("fetch.message.max.bytes", "10485760"); // 10MB
     config.set("queued.min.messages", "100000");
+    limit_fetch_size(&mut config);
     // Cap prefetch memory per partition (librdkafka default is 64MB/partition)
     config.set("queued.max.messages.kbytes", "16384"); // 16MB
 
@@ -1557,13 +1596,7 @@ pub fn analyze_topic_content(
         return Ok(());
     }
 
-    let mut tpl = TopicPartitionList::new();
     let total_messages_to_scan: i64 = plan.planned_total;
-    for r in &plan.ranges {
-        if r.start < r.end {
-            tpl.add_partition_offset(&topic, r.partition, Offset::Offset(r.start))?;
-        }
-    }
 
     let time_window = if effective_scope.start_timestamp_ms.is_some()
         || effective_scope.end_timestamp_ms.is_some()
@@ -1614,7 +1647,7 @@ pub fn analyze_topic_content(
         );
     }
 
-    if total_messages_to_scan == 0 || tpl.count() == 0 {
+    if total_messages_to_scan == 0 {
         let report = accumulator.to_report(0);
         let progress = TopicAnalysisProgress {
             scanned_messages: 0,
@@ -1630,22 +1663,10 @@ pub fn analyze_topic_content(
         return Ok(());
     }
 
-    // Assign planned partitions
     let consumer = Arc::new(consumer);
-    consumer.assign(&tpl)?;
+    let tasks = assign_ranges(&consumer, &topic, &plan.ranges)?;
 
-    // Split partition queues so planned partitions can be read concurrently in parallel
-    let mut active_partition_queues = Vec::new();
-    for r in &plan.ranges {
-        if r.start < r.end {
-            if let Some(queue) = consumer.split_partition_queue(&topic, r.partition) {
-                active_partition_queues.push((r.partition, queue, r.start, r.end));
-            }
-        }
-    }
-
-    let active_count = active_partition_queues.len();
-    if active_count == 0 {
+    if tasks.is_empty() {
         let report = accumulator.to_report(0);
         let progress = TopicAnalysisProgress {
             scanned_messages: 0,
@@ -1661,18 +1682,7 @@ pub fn analyze_topic_content(
         return Ok(());
     }
 
-    let num_workers = active_count.min(64);
-    type WorkerTask = (
-        i32,
-        rdkafka::consumer::base_consumer::PartitionQueue<rdkafka::consumer::DefaultConsumerContext>,
-        i64,
-        i64,
-    );
-    let mut worker_tasks: Vec<Vec<WorkerTask>> = (0..num_workers).map(|_| Vec::new()).collect();
-    for (i, item) in active_partition_queues.into_iter().enumerate() {
-        worker_tasks[i % num_workers].push(item);
-    }
-
+    let num_workers = worker_count(&tasks);
     let worker_accumulators: Vec<Arc<std::sync::Mutex<AnalyzerAccumulator>>> = (0..num_workers)
         .map(|_| {
             let mut acc = AnalyzerAccumulator::with_scope_and_fingerprints(
@@ -1692,7 +1702,6 @@ pub fn analyze_topic_content(
         })
         .collect();
 
-    let active_workers = Arc::new(std::sync::atomic::AtomicUsize::new(num_workers));
     let scan_start = Instant::now();
     let mut main_acc = AnalyzerAccumulator::with_scope_and_fingerprints(
         topic.clone(),
@@ -1708,267 +1717,70 @@ pub fn analyze_topic_content(
     );
     main_acc.cleanup_policy_unknown = cleanup_policy_unknown;
 
-    let end_offsets: HashMap<i32, i64> = plan.ranges.iter().map(|r| (r.partition, r.end)).collect();
-    let compiled_filter_ref = compiled_filter.as_ref();
-
-    std::thread::scope(|s| {
-        for (w_idx, tasks) in worker_tasks.into_iter().enumerate() {
-            let w_acc_arc = worker_accumulators[w_idx].clone();
-            let active_workers = active_workers.clone();
-            let cancel_flag = &cancel_flag;
-            let tokio_runtime = &tokio_runtime;
-            let decoders = &decoders;
-            let topic = &topic;
-            let worker_consumer = consumer.clone();
-            let compiled_filter = compiled_filter_ref;
-            let loaded_local = Arc::clone(&loaded_local);
-
-            s.spawn(move || {
-                let mut local_acc = w_acc_arc.lock().unwrap().clone();
-                let mut last_sync = Instant::now();
-
-                if tasks.len() == 1 {
-                    let (p_id, queue, start_off, end_off) = &tasks[0];
-                    let mut last_off = *start_off - 1;
-                    let mut last_msg_time = Instant::now();
-
-                    while !cancel_flag.load(Ordering::Relaxed) {
-                        if last_off + 1 >= *end_off {
-                            break;
-                        }
-                        match queue.poll(Duration::from_millis(50)) {
-                            Some(Ok(msg)) => {
-                                let off = msg.offset();
-                                if off < *start_off {
-                                    continue;
-                                }
-                                if off >= *end_off {
-                                    break;
-                                }
-                                last_msg_time = Instant::now();
-                                last_off = off;
-
-                                let ts_ms = msg.timestamp().to_millis().unwrap_or(0);
-                                let key = msg.key();
-                                let payload = msg.payload();
-
-                                decode_and_record_for_analysis(
-                                    &mut local_acc,
-                                    *p_id,
-                                    off,
-                                    ts_ms,
-                                    key,
-                                    payload,
-                                    tokio_runtime,
-                                    decoders,
-                                    key_is_avro,
-                                    value_is_avro,
-                                    &loaded_local,
-                                    compiled_filter,
-                                );
-
-                                if off + 1 >= *end_off {
-                                    break;
-                                }
-
-                                if last_sync.elapsed() >= Duration::from_millis(250) {
-                                    if let Ok(mut shared) = w_acc_arc.lock() {
-                                        *shared = local_acc.clone();
-                                    }
-                                    last_sync = Instant::now();
-                                }
-                            }
-                            Some(Err(rdkafka::error::KafkaError::PartitionEOF(_))) => {
-                                // Authoritative end-of-log signal — partition done.
-                                break;
-                            }
-                            Some(Err(_)) => {}
-                            None => {
-                                // Idle is NOT treated as completion: under fetch
-                                // skew or broker throttling a partition can starve
-                                // for seconds while data is still pending. Only
-                                // finalize if the remaining range is really gone.
-                                if last_msg_time.elapsed() >= Duration::from_secs(5) {
-                                    if partition_may_have_more_data(
-                                        &worker_consumer,
-                                        topic,
-                                        *p_id,
-                                        last_off + 1,
-                                        *end_off,
-                                    ) {
-                                        last_msg_time = Instant::now();
-                                    } else {
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    let mut remaining_tasks: Vec<_> = tasks
-                        .into_iter()
-                        .map(|(p, q, s, e)| (p, q, s, s - 1, e, Instant::now()))
-                        .collect();
-
-                    while !remaining_tasks.is_empty() && !cancel_flag.load(Ordering::Relaxed) {
-                        let mut any_polled = false;
-                        remaining_tasks.retain_mut(
-                            |(p_id, queue, start_off, last_off, end_off, last_msg_time)| {
-                                if *last_off + 1 >= *end_off {
-                                    return false;
-                                }
-                                match queue.poll(Duration::from_millis(10)) {
-                                    Some(Ok(msg)) => {
-                                        any_polled = true;
-                                        let off = msg.offset();
-                                        if off < *start_off {
-                                            return true;
-                                        }
-                                        if off >= *end_off {
-                                            return false;
-                                        }
-                                        *last_msg_time = Instant::now();
-                                        *last_off = off;
-
-                                        let ts_ms = msg.timestamp().to_millis().unwrap_or(0);
-                                        let key = msg.key();
-                                        let payload = msg.payload();
-
-                                        decode_and_record_for_analysis(
-                                            &mut local_acc,
-                                            *p_id,
-                                            off,
-                                            ts_ms,
-                                            key,
-                                            payload,
-                                            tokio_runtime,
-                                            decoders,
-                                            key_is_avro,
-                                            value_is_avro,
-                                            &loaded_local,
-                                            compiled_filter,
-                                        );
-
-                                        if off + 1 >= *end_off {
-                                            return false;
-                                        }
-                                        true
-                                    }
-                                    Some(Err(rdkafka::error::KafkaError::PartitionEOF(_))) => false,
-                                    Some(Err(_)) => true,
-                                    None => {
-                                        // Idle is NOT completion — recheck the
-                                        // watermarks before finalizing a partition.
-                                        if last_msg_time.elapsed() >= Duration::from_secs(5) {
-                                            if partition_may_have_more_data(
-                                                &worker_consumer,
-                                                topic,
-                                                *p_id,
-                                                *last_off + 1,
-                                                *end_off,
-                                            ) {
-                                                *last_msg_time = Instant::now();
-                                                true
-                                            } else {
-                                                false
-                                            }
-                                        } else {
-                                            true
-                                        }
-                                    }
-                                }
-                            },
-                        );
-
-                        if last_sync.elapsed() >= Duration::from_millis(250) {
-                            if let Ok(mut shared) = w_acc_arc.lock() {
-                                *shared = local_acc.clone();
-                            }
-                            last_sync = Instant::now();
-                        }
-
-                        if !any_polled {
-                            std::thread::yield_now();
-                        }
-                    }
-                }
-
-                if let Ok(mut shared) = w_acc_arc.lock() {
-                    *shared = local_acc;
-                }
-                active_workers.fetch_sub(1, Ordering::SeqCst);
-            });
-        }
-
-        // Main thread: services consumer.poll and reports progress
-        let mut last_emit = Instant::now();
-        while active_workers.load(Ordering::SeqCst) > 0 && !cancel_flag.load(Ordering::Relaxed) {
-            if let Some(Ok(msg)) = consumer.poll(Duration::from_millis(50)) {
-                let p = msg.partition();
-                let off = msg.offset();
-                let end_off = end_offsets.get(&p).copied().unwrap_or(0);
-                if off < end_off {
-                    let ts_ms = msg.timestamp().to_millis().unwrap_or(0);
-                    let key = msg.key();
-                    let payload = msg.payload();
-                    decode_and_record_for_analysis(
-                        &mut main_acc,
-                        p,
-                        off,
-                        ts_ms,
-                        key,
-                        payload,
-                        tokio_runtime,
-                        &decoders,
-                        key_is_avro,
-                        value_is_avro,
-                        &loaded_local,
-                        compiled_filter_ref,
-                    );
-                }
-            }
-
-            if last_emit.elapsed() >= Duration::from_millis(250) {
-                let mut snapshot = accumulator.clone();
-                for shared in &worker_accumulators {
-                    if let Ok(acc) = shared.lock() {
-                        snapshot.merge(&acc);
-                    }
-                }
-                snapshot.merge(&main_acc);
-
-                let elapsed_sec = scan_start.elapsed().as_secs_f64();
-                let scanned = snapshot.total_messages;
-                let mps = if elapsed_sec > 0.0 {
-                    scanned as f64 / elapsed_sec
-                } else {
-                    0.0
-                };
-                let pct = if total_messages_to_scan > 0 {
-                    (scanned as f64 / total_messages_to_scan as f64).min(0.99)
-                } else {
-                    0.0
-                };
-
-                let partial_report = snapshot.to_report(scan_start.elapsed().as_millis() as i64);
-                let progress = TopicAnalysisProgress {
-                    scanned_messages: scanned,
-                    total_messages_to_scan,
-                    progress: pct,
-                    messages_per_second: mps,
-                    current_partition: -1,
-                    is_complete: false,
-                    error_message: None,
-                    partial_report: Some(partial_report),
-                };
-
-                if sink.add(progress).is_err() {
-                    cancel_flag.store(true, Ordering::Relaxed);
-                    break;
-                }
-                last_emit = Instant::now();
+    let decoding = AnalysisDecoding {
+        tokio_runtime,
+        decoders: &decoders,
+        key_is_avro,
+        value_is_avro,
+        loaded_local: &loaded_local,
+        compiled_filter: compiled_filter.as_ref(),
+    };
+    let mut workers: Vec<AnalysisRecorder> = worker_accumulators
+        .iter()
+        .map(|shared| AnalysisRecorder {
+            acc: shared.lock().unwrap().clone(),
+            shared: Some(Arc::clone(shared)),
+            decoding: &decoding,
+        })
+        .collect();
+    let mut main_recorder = AnalysisRecorder {
+        acc: main_acc,
+        shared: None,
+        decoding: &decoding,
+    };
+    let watermark_client: BaseConsumer = config.create()?;
+    let scan = PartitionScan {
+        consumer: &consumer,
+        watermark_client: &watermark_client,
+        topic: &topic,
+        cancel_flag: &cancel_flag,
+        give_up_after: None,
+    };
+    scan.run(tasks, &mut workers, &mut main_recorder, |main| {
+        let mut snapshot = accumulator.clone();
+        for shared in &worker_accumulators {
+            if let Ok(acc) = shared.lock() {
+                snapshot.merge(&acc);
             }
         }
+        snapshot.merge(&main.acc);
+
+        let elapsed_sec = scan_start.elapsed().as_secs_f64();
+        let scanned = snapshot.total_messages;
+        let mps = if elapsed_sec > 0.0 {
+            scanned as f64 / elapsed_sec
+        } else {
+            0.0
+        };
+        let pct = if total_messages_to_scan > 0 {
+            (scanned as f64 / total_messages_to_scan as f64).min(0.99)
+        } else {
+            0.0
+        };
+
+        let partial_report = snapshot.to_report(scan_start.elapsed().as_millis() as i64);
+        let progress = TopicAnalysisProgress {
+            scanned_messages: scanned,
+            total_messages_to_scan,
+            progress: pct,
+            messages_per_second: mps,
+            current_partition: -1,
+            is_complete: false,
+            error_message: None,
+            partial_report: Some(partial_report),
+        };
+
+        sink.add(progress).is_ok()
     });
 
     // Final Report
@@ -1978,7 +1790,7 @@ pub fn analyze_topic_content(
             final_acc.merge(&acc);
         }
     }
-    final_acc.merge(&main_acc);
+    final_acc.merge(&main_recorder.acc);
 
     let total_duration_ms = scan_start.elapsed().as_millis() as i64;
     let final_report = final_acc.to_report(total_duration_ms);
@@ -2047,6 +1859,47 @@ pub(crate) fn resolve_cleanup_policy(
     }
 }
 
+struct AnalysisDecoding<'a, 'd> {
+    tokio_runtime: &'a tokio::runtime::Runtime,
+    decoders: &'a Option<crate::kafka_consumer::SrDecoders<'d>>,
+    key_is_avro: bool,
+    value_is_avro: bool,
+    loaded_local: &'a crate::local_schema_loader::LoadedTopicLocalSchemas,
+    compiled_filter: Option<&'a CompiledValueFilter>,
+}
+
+struct AnalysisRecorder<'a, 'd> {
+    acc: AnalyzerAccumulator,
+    /// Snapshot the progress report is built from; `None` on the main thread.
+    shared: Option<Arc<std::sync::Mutex<AnalyzerAccumulator>>>,
+    decoding: &'a AnalysisDecoding<'a, 'd>,
+}
+
+impl ScanRecorder for AnalysisRecorder<'_, '_> {
+    fn record(&mut self, record: RawRecord<'_>) {
+        decode_and_record_for_analysis(
+            &mut self.acc,
+            record.partition,
+            record.offset,
+            record.timestamp_ms,
+            record.key,
+            record.payload,
+            self.decoding.tokio_runtime,
+            self.decoding.decoders,
+            self.decoding.key_is_avro,
+            self.decoding.value_is_avro,
+            self.decoding.loaded_local,
+            self.decoding.compiled_filter,
+        );
+    }
+
+    fn publish(&mut self) {
+        if let Some(mut shared) = self.shared.as_ref().and_then(|s| s.lock().ok()) {
+            *shared = self.acc.clone();
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn decode_and_record_for_analysis<'a>(
     acc: &mut AnalyzerAccumulator,
@@ -2110,6 +1963,7 @@ fn decode_and_record_for_analysis<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::partition_scan::remaining_range_nonempty;
 
     #[test]
     fn a_scan_above_the_sample_limit_reports_estimated_percentiles() {
@@ -2731,6 +2585,289 @@ mod tests {
         );
         let rep_null = acc_null.to_report(5);
         let res_null = rep_null.value_filter_result.unwrap();
+        assert_eq!(res_null.messages_with_field, 1);
+        assert_eq!(res_null.matched_messages, 1);
+    }
+
+    #[test]
+    fn test_array_field_top_values_and_deduplication() {
+        let mut acc1 = AnalyzerAccumulator::new("orders".into(), false);
+        let mut acc2 = AnalyzerAccumulator::new("orders".into(), false);
+
+        // Nested and top-level scalar arrays, duplicates within a single array,
+        // empty arrays, mixed scalar/object/nested-array elements, and object-only arrays.
+        let m1 = serde_json::json!({
+            "invalidityCodes": ["INVALID_MILESTONES", "INVALID_MILESTONES", "MISSING_REF"],
+            "milestonesDetails": {
+                "invalidityCodes": ["MISSING_LOADING_DATE", "MISSING_ADDRESS_GPS_COORDINATE"]
+            },
+            "invoiceRecipients": [{"id": 1}, {"id": 2}]
+        });
+        let m2 = serde_json::json!({
+            "invalidityCodes": [],
+            "milestonesDetails": {
+                "invalidityCodes": ["MISSING_LOADING_DATE", "MISSING_ADDRESS_GPS_COORDINATE"]
+            },
+            "mixed": ["CODE_A", {"id": 1}, ["nested"], null, 42, true]
+        });
+        let m3 = serde_json::json!({
+            "invalidityCodes": [],
+            "milestonesDetails": {
+                "invalidityCodes": ["MISSING_LOADING_DATE"]
+            }
+        });
+
+        acc1.record_message(0, 0, 1000, None, None, None, Some(&m1), false);
+        acc1.record_message(0, 1, 2000, None, None, None, Some(&m2), false);
+        acc2.record_message(1, 0, 3000, None, None, None, Some(&m3), false);
+        acc1.merge(&acc2);
+
+        let report = acc1.to_report(10);
+
+        // Nested array field: 3 occurrences, MISSING_LOADING_DATE in 3 (100%), GPS in 2 (66.67%)
+        let ms_codes = report
+            .field_frequencies
+            .iter()
+            .find(|f| f.field_name == "milestonesDetails.invalidityCodes")
+            .unwrap();
+        assert_eq!(ms_codes.count, 3);
+        assert_eq!(ms_codes.top_values.len(), 2);
+        assert_eq!(ms_codes.top_values[0].value, "MISSING_LOADING_DATE");
+        assert_eq!(ms_codes.top_values[0].count, 3);
+        assert!((ms_codes.top_values[0].percentage - 100.0).abs() < 0.01);
+        assert_eq!(
+            ms_codes.top_values[1].value,
+            "MISSING_ADDRESS_GPS_COORDINATE"
+        );
+        assert_eq!(ms_codes.top_values[1].count, 2);
+        assert!((ms_codes.top_values[1].percentage - (200.0 / 3.0)).abs() < 0.01);
+
+        // Top-level array field: 3 occurrences (2 empty, 1 with duplicates) -> no "[]" entry,
+        // duplicates within m1 counted once each (33.33%).
+        let top_codes = report
+            .field_frequencies
+            .iter()
+            .find(|f| f.field_name == "invalidityCodes")
+            .unwrap();
+        assert_eq!(top_codes.count, 3);
+        assert_eq!(top_codes.top_values.len(), 2);
+        assert!(top_codes.top_values.iter().all(|v| v.value != "[]"));
+        let inv = top_codes
+            .top_values
+            .iter()
+            .find(|v| v.value == "INVALID_MILESTONES")
+            .unwrap();
+        assert_eq!(inv.count, 1);
+
+        // Object-only array: present with no top_values and not descended
+        let recipients = report
+            .field_frequencies
+            .iter()
+            .find(|f| f.field_name == "invoiceRecipients")
+            .unwrap();
+        assert_eq!(recipients.count, 1);
+        assert!(recipients.top_values.is_empty());
+        assert!(report
+            .field_frequencies
+            .iter()
+            .all(|f| !f.field_name.starts_with("invoiceRecipients.")
+                && !f.field_name.starts_with("invoiceRecipients[")));
+
+        // Mixed array: only direct scalars tallied
+        let mixed = report
+            .field_frequencies
+            .iter()
+            .find(|f| f.field_name == "mixed")
+            .unwrap();
+        let mixed_vals: HashSet<&str> = mixed.top_values.iter().map(|v| v.value.as_str()).collect();
+        assert_eq!(mixed_vals, HashSet::from(["CODE_A", "null", "42", "true"]));
+
+        // Multi-byte >80-char strings sharing the same truncated prefix inside one array
+        let prefix = "ä".repeat(78);
+        let long_a = format!("{prefix}AAA");
+        let long_b = format!("{prefix}BBB");
+        let m_long = serde_json::json!({ "longArr": [long_a, long_b] });
+        acc1.record_message(0, 2, 4000, None, None, None, Some(&m_long), false);
+        let rep_long = acc1.to_report(10);
+        let long_field = rep_long
+            .field_frequencies
+            .iter()
+            .find(|f| f.field_name == "longArr")
+            .unwrap();
+        assert_eq!(long_field.count, 1);
+        assert_eq!(long_field.top_values.len(), 1);
+        assert_eq!(long_field.top_values[0].count, 1);
+        assert!(long_field.top_values[0].truncated);
+        assert!(long_field.top_values[0].value.ends_with("..."));
+
+        // High-cardinality array (> MAX_VALUES_PER_FIELD distinct elements) marks values_capped
+        let many: Vec<String> = (0..210).map(|i| format!("code_{i}")).collect();
+        let m_many = serde_json::json!({ "manyArr": many });
+        acc1.record_message(0, 3, 5000, None, None, None, Some(&m_many), false);
+        let rep_many = acc1.to_report(10);
+        let many_field = rep_many
+            .field_frequencies
+            .iter()
+            .find(|f| f.field_name == "manyArr")
+            .unwrap();
+        assert!(many_field.values_capped);
+        assert_eq!(many_field.top_values.len(), 10);
+    }
+
+    #[test]
+    fn test_value_filter_accumulator_array_fields() {
+        let filter = FieldValueFilter {
+            field_path: "milestonesDetails.invalidityCodes".into(),
+            value: "MISSING_LOADING_DATE".into(),
+        };
+        let compiled = CompiledValueFilter {
+            path: FieldPath::parse(&filter.field_path).unwrap(),
+            target_value: filter.value.clone(),
+        };
+
+        let mut acc = AnalyzerAccumulator::with_options(
+            "orders".into(),
+            false,
+            Some(100_000_000),
+            HashSet::new(),
+            Some(filter),
+            None,
+        );
+
+        // 1. Matches (contains target alongside another code)
+        let p1 = serde_json::json!({
+            "milestonesDetails": {
+                "invalidityCodes": ["MISSING_ADDRESS_GPS_COORDINATE", "MISSING_LOADING_DATE"]
+            }
+        });
+        acc.record_message_with_filter(
+            0,
+            0,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p1),
+            false,
+            Some(&compiled),
+        );
+
+        // 2. Duplicate target in same array counts once
+        let p2 = serde_json::json!({
+            "milestonesDetails": {
+                "invalidityCodes": ["MISSING_LOADING_DATE", "MISSING_LOADING_DATE"]
+            }
+        });
+        acc.record_message_with_filter(
+            0,
+            1,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p2),
+            false,
+            Some(&compiled),
+        );
+
+        // 3. Case mismatch -> present, not matched
+        let p3 = serde_json::json!({
+            "milestonesDetails": { "invalidityCodes": ["missing_loading_date"] }
+        });
+        acc.record_message_with_filter(
+            0,
+            2,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p3),
+            false,
+            Some(&compiled),
+        );
+
+        // 4. Empty array -> present, not matched
+        let p4 = serde_json::json!({ "milestonesDetails": { "invalidityCodes": [] } });
+        acc.record_message_with_filter(
+            0,
+            3,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p4),
+            false,
+            Some(&compiled),
+        );
+
+        // 5. Object array -> present, not matched
+        let p5 = serde_json::json!({
+            "milestonesDetails": { "invalidityCodes": [{"code": "MISSING_LOADING_DATE"}] }
+        });
+        acc.record_message_with_filter(
+            0,
+            4,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p5),
+            false,
+            Some(&compiled),
+        );
+
+        // 6. Field absent -> neither present nor matched
+        let p6 = serde_json::json!({ "status": "COMPLETED" });
+        acc.record_message_with_filter(
+            0,
+            5,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p6),
+            false,
+            Some(&compiled),
+        );
+
+        let report = acc.to_report(10);
+        let res = report.value_filter_result.unwrap();
+        assert_eq!(res.messages_with_field, 5);
+        assert_eq!(res.matched_messages, 2);
+        assert_eq!(res.matched_timeline.len(), 1);
+        assert_eq!(res.matched_timeline[0].epoch_hour, 1);
+        assert_eq!(res.matched_timeline[0].count, 2);
+
+        // Null element inside array matches "null" filter
+        let null_filter = FieldValueFilter {
+            field_path: "invalidityCodes".into(),
+            value: "null".into(),
+        };
+        let null_compiled = CompiledValueFilter {
+            path: FieldPath::parse(&null_filter.field_path).unwrap(),
+            target_value: "null".into(),
+        };
+        let mut acc_null = AnalyzerAccumulator::with_options(
+            "orders".into(),
+            false,
+            Some(100_000_000),
+            HashSet::new(),
+            Some(null_filter),
+            None,
+        );
+        let p_null_arr = serde_json::json!({ "invalidityCodes": [null, "CODE_A"] });
+        acc_null.record_message_with_filter(
+            0,
+            0,
+            3_600_000,
+            None,
+            None,
+            None,
+            Some(&p_null_arr),
+            false,
+            Some(&null_compiled),
+        );
+        let res_null = acc_null.to_report(5).value_filter_result.unwrap();
         assert_eq!(res_null.messages_with_field, 1);
         assert_eq!(res_null.matched_messages, 1);
     }

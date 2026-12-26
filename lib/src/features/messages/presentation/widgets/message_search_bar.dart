@@ -49,7 +49,11 @@ class _MessageSearchBarState extends State<MessageSearchBar> {
 
   @override
   void dispose() {
+    final hadPendingDebounce = _debounce?.isActive ?? false;
     _debounce?.cancel();
+    if (hadPendingDebounce && _controller.text != widget.searchPhrase) {
+      widget.onSearchChanged(_controller.text);
+    }
     _controller.dispose();
     super.dispose();
   }

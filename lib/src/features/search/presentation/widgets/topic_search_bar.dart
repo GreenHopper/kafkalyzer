@@ -57,6 +57,7 @@ class TopicSearchBar extends StatefulWidget {
   final Future<List<String>> Function()? schemaFieldsFetcher;
   final FilterExpressionEditingController? filterExpressionController;
   final FilterFieldSuggestions? filterSuggestions;
+  final bool isActive;
 
   const TopicSearchBar({
     super.key,
@@ -87,6 +88,7 @@ class TopicSearchBar extends StatefulWidget {
     this.schemaFieldsFetcher,
     this.filterExpressionController,
     this.filterSuggestions,
+    this.isActive = true,
   });
 
   @override
@@ -147,6 +149,13 @@ class _TopicSearchBarState extends State<TopicSearchBar> {
         widget.partitionCount != oldWidget.partitionCount ||
         widget.quickFilterController != oldWidget.quickFilterController) {
       _updatePartitionPreview();
+    }
+    if (oldWidget.isActive && !widget.isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.isActive) {
+          _closeMoreFiltersPopover();
+        }
+      });
     }
   }
 

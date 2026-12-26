@@ -691,4 +691,30 @@ mod tests {
         assert!(payload.len() <= 4096);
         assert!(c.original_sizes.payload.unwrap_or(0) > 32768);
     }
+
+    #[test]
+    #[ignore = "broker test: run scripts/kafka_integration_tests.sh"]
+    fn analysis_reads_every_partition_completely() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        crate::kafka_analyzer::analyze_topic_content(
+            it_profile(),
+            "analysis-spread-6p".into(),
+            TopicAnalysisOptions::default(),
+            StreamSink::new(tx),
+            Arc::new(AtomicBool::new(false)),
+        )
+        .unwrap();
+        let mut last = None;
+        while let Ok(progress) = rx.try_recv() {
+            last = Some(progress);
+        }
+        let last = last.unwrap();
+        assert!(last.is_complete);
+        assert_eq!(last.error_message, None);
+        let report = last.partial_report.unwrap();
+        assert_eq!(report.total_messages, 6_000);
+        assert_eq!(report.partition_stats.len(), 6);
+        assert!(report.partition_stats.iter().all(|p| p.message_count > 0));
+        assert_eq!(report.estimated_distinct_keys, 6_000);
+    }
 }

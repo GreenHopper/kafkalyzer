@@ -20,6 +20,7 @@ import 'api/profile_crypto.dart';
 import 'api/profile_tools.dart';
 import 'api/report_compare.dart';
 import 'api/schema_registry.dart';
+import 'api/topic_compare.dart';
 import 'api/topic_config.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -87,7 +88,7 @@ class KafkalyzerRustLib
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2106193375;
+  int get rustContentHash => -767923615;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -122,6 +123,10 @@ abstract class KafkalyzerRustLibApi extends BaseApi {
     required List<String> topics,
   });
 
+  void crateApiTopicCompareCancelTopicComparison({
+    required PlatformInt64 comparisonId,
+  });
+
   Future<SchemaCompatibilityResult>
   crateApiSchemaRegistryCheckSchemaCompatibility({
     required ClusterProfile profile,
@@ -140,6 +145,24 @@ abstract class KafkalyzerRustLibApi extends BaseApi {
   Future<ReportComparison> crateApiReportCompareCompareReports({
     required TopicAnalysisReport before,
     required TopicAnalysisReport after,
+  });
+
+  Stream<TopicComparisonProgress> crateApiTopicCompareCompareTopicContents({
+    required TopicComparisonRequest request,
+  });
+
+  CompactionRisk crateApiTopicCompareComparisonCompactionRisk({
+    String? cleanupPolicy,
+    PlatformInt64? minCompactionLagMs,
+    PlatformInt64? windowStartMs,
+    required PlatformInt64 nowMs,
+  });
+
+  ComparisonSideId? crateApiTopicCompareComparisonOutdatedSide({
+    PlatformInt64? newestAMs,
+    PlatformInt64? newestBMs,
+    PlatformInt64? windowStartMs,
+    PlatformInt64? windowEndMs,
   });
 
   Stream<KafkaMessage> crateApiKafkaConsumerConsumeWithFilter({
@@ -291,6 +314,10 @@ abstract class KafkalyzerRustLibApi extends BaseApi {
     String? messageType,
   });
 
+  List<String> crateApiTopicCompareInvalidComparisonIgnorePaths({
+    required List<String> paths,
+  });
+
   Future<LocalSchemaModeDto> crateApiLocalSchemaLocalSchemaModeDtoDefault();
 
   Future<McpServerLaunch> crateApiHeadlessProfilesMcpServerLaunch();
@@ -335,6 +362,10 @@ abstract class KafkalyzerRustLibApi extends BaseApi {
 
   Future<String> crateApiJsonPathSerializeClusterProfile({
     required ClusterProfile profile,
+  });
+
+  Stream<List<ConsumerGroupLag>> crateApiKafkaMetadataStreamConsumerGroupLags({
+    required ConsumerGroupLagStreamRequest request,
   });
 
   Future<SharedProfilesSyncResult> crateApiHeadlessProfilesSyncSharedProfiles({
@@ -558,6 +589,34 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       );
 
   @override
+  void crateApiTopicCompareCancelTopicComparison({
+    required PlatformInt64 comparisonId,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(comparisonId, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTopicCompareCancelTopicComparisonConstMeta,
+        argValues: [comparisonId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTopicCompareCancelTopicComparisonConstMeta =>
+      const TaskConstMeta(
+        debugName: "cancel_topic_comparison",
+        argNames: ["comparisonId"],
+      );
+
+  @override
   Future<SchemaCompatibilityResult>
   crateApiSchemaRegistryCheckSchemaCompatibility({
     required ClusterProfile profile,
@@ -576,7 +635,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -606,7 +665,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -635,7 +694,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(payload, serializer);
           sse_encode_u_32(limit, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_String,
@@ -668,7 +727,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -690,6 +749,123 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       );
 
   @override
+  Stream<TopicComparisonProgress> crateApiTopicCompareCompareTopicContents({
+    required TopicComparisonRequest request,
+  }) {
+    final sink = RustStreamSink<TopicComparisonProgress>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_box_autoadd_topic_comparison_request(
+              request,
+              serializer,
+            );
+            sse_encode_StreamSink_topic_comparison_progress_Sse(
+              sink,
+              serializer,
+            );
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 11,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiTopicCompareCompareTopicContentsConstMeta,
+          argValues: [request, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiTopicCompareCompareTopicContentsConstMeta =>
+      const TaskConstMeta(
+        debugName: "compare_topic_contents",
+        argNames: ["request", "sink"],
+      );
+
+  @override
+  CompactionRisk crateApiTopicCompareComparisonCompactionRisk({
+    String? cleanupPolicy,
+    PlatformInt64? minCompactionLagMs,
+    PlatformInt64? windowStartMs,
+    required PlatformInt64 nowMs,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(cleanupPolicy, serializer);
+          sse_encode_opt_box_autoadd_i_64(minCompactionLagMs, serializer);
+          sse_encode_opt_box_autoadd_i_64(windowStartMs, serializer);
+          sse_encode_i_64(nowMs, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_compaction_risk,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTopicCompareComparisonCompactionRiskConstMeta,
+        argValues: [cleanupPolicy, minCompactionLagMs, windowStartMs, nowMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTopicCompareComparisonCompactionRiskConstMeta =>
+      const TaskConstMeta(
+        debugName: "comparison_compaction_risk",
+        argNames: [
+          "cleanupPolicy",
+          "minCompactionLagMs",
+          "windowStartMs",
+          "nowMs",
+        ],
+      );
+
+  @override
+  ComparisonSideId? crateApiTopicCompareComparisonOutdatedSide({
+    PlatformInt64? newestAMs,
+    PlatformInt64? newestBMs,
+    PlatformInt64? windowStartMs,
+    PlatformInt64? windowEndMs,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_box_autoadd_i_64(newestAMs, serializer);
+          sse_encode_opt_box_autoadd_i_64(newestBMs, serializer);
+          sse_encode_opt_box_autoadd_i_64(windowStartMs, serializer);
+          sse_encode_opt_box_autoadd_i_64(windowEndMs, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_comparison_side_id,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTopicCompareComparisonOutdatedSideConstMeta,
+        argValues: [newestAMs, newestBMs, windowStartMs, windowEndMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiTopicCompareComparisonOutdatedSideConstMeta =>
+      const TaskConstMeta(
+        debugName: "comparison_outdated_side",
+        argNames: ["newestAMs", "newestBMs", "windowStartMs", "windowEndMs"],
+      );
+
+  @override
   Stream<KafkaMessage> crateApiKafkaConsumerConsumeWithFilter({
     required ConsumeRequest request,
   }) {
@@ -704,7 +880,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 10,
+              funcId: 14,
               port: port_,
             );
           },
@@ -739,7 +915,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 15,
             port: port_,
           );
         },
@@ -772,7 +948,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 16,
             port: port_,
           );
         },
@@ -808,7 +984,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 17,
             port: port_,
           );
         },
@@ -841,7 +1017,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 18,
             port: port_,
           );
         },
@@ -874,7 +1050,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 19,
             port: port_,
           );
         },
@@ -909,7 +1085,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 20,
             port: port_,
           );
         },
@@ -941,7 +1117,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_box_autoadd_topic_config_snapshot(left, serializer);
           sse_encode_box_autoadd_topic_config_snapshot(right, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_topic_config_diff,
@@ -974,7 +1150,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1012,7 +1188,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1045,7 +1221,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1080,7 +1256,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1115,7 +1291,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1148,7 +1324,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1181,7 +1357,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1214,7 +1390,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1252,7 +1428,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1289,7 +1465,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1324,7 +1500,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1359,7 +1535,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1396,7 +1572,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1429,7 +1605,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1461,7 +1637,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1496,7 +1672,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1531,7 +1707,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1566,7 +1742,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1599,7 +1775,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1626,7 +1802,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_filter_node_dto(nodes, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1654,7 +1830,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1681,7 +1857,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1716,7 +1892,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 40,
+              funcId: 44,
               port: port_,
             );
           },
@@ -1758,7 +1934,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1780,6 +1956,35 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       );
 
   @override
+  List<String> crateApiTopicCompareInvalidComparisonIgnorePaths({
+    required List<String> paths,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_String(paths, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiTopicCompareInvalidComparisonIgnorePathsConstMeta,
+        argValues: [paths],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiTopicCompareInvalidComparisonIgnorePathsConstMeta =>
+      const TaskConstMeta(
+        debugName: "invalid_comparison_ignore_paths",
+        argNames: ["paths"],
+      );
+
+  @override
   Future<LocalSchemaModeDto> crateApiLocalSchemaLocalSchemaModeDtoDefault() {
     return handler.executeNormal(
       NormalTask(
@@ -1788,7 +1993,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1818,7 +2023,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1846,7 +2051,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1876,7 +2081,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 50,
             port: port_,
           );
         },
@@ -1906,7 +2111,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(input, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_filter_parse_result_dto,
@@ -1934,7 +2139,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 52,
             port: port_,
           );
         },
@@ -1969,7 +2174,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 53,
             port: port_,
           );
         },
@@ -2002,7 +2207,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 54,
             port: port_,
           );
         },
@@ -2037,7 +2242,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 55,
             port: port_,
           );
         },
@@ -2074,7 +2279,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 56,
             port: port_,
           );
         },
@@ -2109,7 +2314,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 57,
             port: port_,
           );
         },
@@ -2139,7 +2344,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 58,
             port: port_,
           );
         },
@@ -2169,7 +2374,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 59,
             port: port_,
           );
         },
@@ -2191,6 +2396,47 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       );
 
   @override
+  Stream<List<ConsumerGroupLag>> crateApiKafkaMetadataStreamConsumerGroupLags({
+    required ConsumerGroupLagStreamRequest request,
+  }) {
+    final sink = RustStreamSink<List<ConsumerGroupLag>>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_box_autoadd_consumer_group_lag_stream_request(
+              request,
+              serializer,
+            );
+            sse_encode_StreamSink_list_consumer_group_lag_Sse(sink, serializer);
+            pdeCallFfi(
+              generalizedFrbRustBinding,
+              serializer,
+              funcId: 60,
+              port: port_,
+            );
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: sse_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiKafkaMetadataStreamConsumerGroupLagsConstMeta,
+          argValues: [request, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiKafkaMetadataStreamConsumerGroupLagsConstMeta =>
+      const TaskConstMeta(
+        debugName: "stream_consumer_group_lags",
+        argNames: ["request", "sink"],
+      );
+
+  @override
   Future<SharedProfilesSyncResult> crateApiHeadlessProfilesSyncSharedProfiles({
     required SharedProfilesSyncRequest request,
   }) {
@@ -2205,7 +2451,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 61,
             port: port_,
           );
         },
@@ -2235,7 +2481,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 62,
             port: port_,
           );
         },
@@ -2263,7 +2509,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 63,
             port: port_,
           );
         },
@@ -2290,7 +2536,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 64,
             port: port_,
           );
         },
@@ -2321,7 +2567,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 59,
+            funcId: 65,
             port: port_,
           );
         },
@@ -2351,7 +2597,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(value, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_bootstrap_server_issue,
@@ -2382,7 +2628,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 61,
+            funcId: 67,
             port: port_,
           );
         },
@@ -2412,7 +2658,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(text, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_extra_property_issue,
@@ -2443,7 +2689,7 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 69,
             port: port_,
           );
         },
@@ -2517,6 +2763,13 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  RustStreamSink<List<ConsumerGroupLag>>
+  dco_decode_StreamSink_list_consumer_group_lag_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   RustStreamSink<RustLogRecord> dco_decode_StreamSink_rust_log_record_Sse(
     dynamic raw,
   ) {
@@ -2527,6 +2780,13 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   @protected
   RustStreamSink<TopicAnalysisProgress>
   dco_decode_StreamSink_topic_analysis_progress_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<TopicComparisonProgress>
+  dco_decode_StreamSink_topic_comparison_progress_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -2670,9 +2930,22 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ComparisonSideId dco_decode_box_autoadd_comparison_side_id(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_comparison_side_id(raw);
+  }
+
+  @protected
   ConsumeRequest dco_decode_box_autoadd_consume_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_consume_request(raw);
+  }
+
+  @protected
+  ConsumerGroupLagStreamRequest
+  dco_decode_box_autoadd_consumer_group_lag_stream_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_consumer_group_lag_stream_request(raw);
   }
 
   @protected
@@ -2802,11 +3075,23 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  SampleRecord dco_decode_box_autoadd_sample_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sample_record(raw);
+  }
+
+  @protected
   SchemaFieldModelDto dco_decode_box_autoadd_schema_field_model_dto(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_schema_field_model_dto(raw);
+  }
+
+  @protected
+  SequenceReason dco_decode_box_autoadd_sequence_reason(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sequence_reason(raw);
   }
 
   @protected
@@ -2845,6 +3130,22 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_topic_analysis_report(raw);
+  }
+
+  @protected
+  TopicComparisonReport dco_decode_box_autoadd_topic_comparison_report(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_topic_comparison_report(raw);
+  }
+
+  @protected
+  TopicComparisonRequest dco_decode_box_autoadd_topic_comparison_request(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_topic_comparison_request(raw);
   }
 
   @protected
@@ -2926,6 +3227,22 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ClassCounts dco_decode_class_counts(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ClassCounts(
+      equal: dco_decode_i_64(arr[0]),
+      onlyInA: dco_decode_i_64(arr[1]),
+      onlyInB: dco_decode_i_64(arr[2]),
+      structureDiffers: dco_decode_i_64(arr[3]),
+      valueDiffers: dco_decode_i_64(arr[4]),
+      sequenceDiffers: dco_decode_i_64(arr[5]),
+    );
+  }
+
+  @protected
   ClientPropertiesPreview dco_decode_client_properties_preview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2994,6 +3311,110 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  CompactionRisk dco_decode_compaction_risk(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CompactionRisk.values[raw as int];
+  }
+
+  @protected
+  ComparisonDepth dco_decode_comparison_depth(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ComparisonDepth.values[raw as int];
+  }
+
+  @protected
+  ComparisonLimit dco_decode_comparison_limit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ComparisonLimit(
+      kind: dco_decode_comparison_limit_kind(arr[0]),
+      limit: dco_decode_i_64(arr[1]),
+      reached: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  ComparisonLimitKind dco_decode_comparison_limit_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ComparisonLimitKind.values[raw as int];
+  }
+
+  @protected
+  ComparisonPhase dco_decode_comparison_phase(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ComparisonPhase.values[raw as int];
+  }
+
+  @protected
+  ComparisonSample dco_decode_comparison_sample(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return ComparisonSample(
+      class_: dco_decode_difference_class(arr[0]),
+      reason: dco_decode_opt_box_autoadd_sequence_reason(arr[1]),
+      key: dco_decode_opt_String(arr[2]),
+      keyIsShortened: dco_decode_bool(arr[3]),
+      recordA: dco_decode_opt_box_autoadd_sample_record(arr[4]),
+      recordB: dco_decode_opt_box_autoadd_sample_record(arr[5]),
+      differences: dco_decode_list_field_difference(arr[6]),
+      differencesTotal: dco_decode_i_64(arr[7]),
+    );
+  }
+
+  @protected
+  ComparisonSideId dco_decode_comparison_side_id(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ComparisonSideId.values[raw as int];
+  }
+
+  @protected
+  ComparisonSideProgress dco_decode_comparison_side_progress(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ComparisonSideProgress(
+      recordsRead: dco_decode_i_64(arr[0]),
+      estimatedTotal: dco_decode_opt_box_autoadd_i_64(arr[1]),
+    );
+  }
+
+  @protected
+  ComparisonSideSummary dco_decode_comparison_side_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    return ComparisonSideSummary(
+      topic: dco_decode_String(arr[0]),
+      clusterName: dco_decode_String(arr[1]),
+      partitionCount: dco_decode_i_32(arr[2]),
+      recordsRead: dco_decode_i_64(arr[3]),
+      recordsWithoutKey: dco_decode_i_64(arr[4]),
+      undecodedValues: dco_decode_i_64(arr[5]),
+      undecodedKeys: dco_decode_i_64(arr[6]),
+      untrackedRecords: dco_decode_i_64(arr[7]),
+      orderNotVerifiableKeys: dco_decode_i_64(arr[8]),
+      oldestTimestampMs: dco_decode_opt_box_autoadd_i_64(arr[9]),
+      newestTimestampMs: dco_decode_opt_box_autoadd_i_64(arr[10]),
+      cleanupPolicy: dco_decode_opt_String(arr[11]),
+      minCompactionLagMs: dco_decode_opt_box_autoadd_i_64(arr[12]),
+      compactionRisk: dco_decode_compaction_risk(arr[13]),
+      unreadable: dco_decode_list_unreadable_partition(arr[14]),
+    );
+  }
+
+  @protected
+  ComparisonVerdict dco_decode_comparison_verdict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ComparisonVerdict.values[raw as int];
+  }
+
+  @protected
   ConnectionDiagnosis dco_decode_connection_diagnosis(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3056,6 +3477,22 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ConsumerGroupLagStreamRequest dco_decode_consumer_group_lag_stream_request(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ConsumerGroupLagStreamRequest(
+      profile: dco_decode_cluster_profile(arr[0]),
+      groupIds: dco_decode_list_String(arr[1]),
+      maxConcurrency: dco_decode_u_32(arr[2]),
+      chunkSize: dco_decode_opt_box_autoadd_u_32(arr[3]),
+    );
+  }
+
+  @protected
   ConsumerGroupMember dco_decode_consumer_group_member(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3087,6 +3524,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   DiagnosisStage dco_decode_diagnosis_stage(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return DiagnosisStage.values[raw as int];
+  }
+
+  @protected
+  DifferenceClass dco_decode_difference_class(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DifferenceClass.values[raw as int];
   }
 
   @protected
@@ -3155,6 +3598,26 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       removed: dco_decode_bool(arr[4]),
       countDelta: dco_decode_opt_box_autoadd_i_64(arr[5]),
     );
+  }
+
+  @protected
+  FieldDifference dco_decode_field_difference(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return FieldDifference(
+      path: dco_decode_String(arr[0]),
+      kind: dco_decode_field_difference_kind(arr[1]),
+      valueA: dco_decode_opt_String(arr[2]),
+      valueB: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  FieldDifferenceKind dco_decode_field_difference_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FieldDifferenceKind.values[raw as int];
   }
 
   @protected
@@ -3308,6 +3771,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   FramingDto dco_decode_framing_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return FramingDto.values[raw as int];
+  }
+
+  @protected
+  FrequentField dco_decode_frequent_field(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return FrequentField(
+      path: dco_decode_String(arr[0]),
+      samples: dco_decode_i_64(arr[1]),
+    );
   }
 
   @protected
@@ -3495,6 +3970,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  List<ComparisonLimit> dco_decode_list_comparison_limit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_comparison_limit).toList();
+  }
+
+  @protected
+  List<ComparisonSample> dco_decode_list_comparison_sample(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_comparison_sample).toList();
+  }
+
+  @protected
   List<ConsumerGroupLag> dco_decode_list_consumer_group_lag(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_consumer_group_lag).toList();
@@ -3518,6 +4005,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   List<FieldDelta> dco_decode_list_field_delta(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_field_delta).toList();
+  }
+
+  @protected
+  List<FieldDifference> dco_decode_list_field_difference(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_field_difference).toList();
   }
 
   @protected
@@ -3546,6 +4039,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   List<FilterScalarDto> dco_decode_list_filter_scalar_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_filter_scalar_dto).toList();
+  }
+
+  @protected
+  List<FrequentField> dco_decode_list_frequent_field(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_frequent_field).toList();
   }
 
   @protected
@@ -3618,6 +4117,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   List<PartitionRow> dco_decode_list_partition_row(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_partition_row).toList();
+  }
+
+  @protected
+  List<PartitionSequence> dco_decode_list_partition_sequence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_partition_sequence).toList();
   }
 
   @protected
@@ -3716,6 +4221,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   List<StageResult> dco_decode_list_stage_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_stage_result).toList();
+  }
+
+  @protected
+  List<StructureField> dco_decode_list_structure_field(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_structure_field).toList();
   }
 
   @protected
@@ -3970,6 +4481,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ComparisonSideId? dco_decode_opt_box_autoadd_comparison_side_id(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_comparison_side_id(raw);
+  }
+
+  @protected
   DiagnosisHint? dco_decode_opt_box_autoadd_diagnosis_hint(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_diagnosis_hint(raw);
@@ -4117,6 +4634,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  SampleRecord? dco_decode_opt_box_autoadd_sample_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_sample_record(raw);
+  }
+
+  @protected
   SchemaFieldModelDto? dco_decode_opt_box_autoadd_schema_field_model_dto(
     dynamic raw,
   ) {
@@ -4124,6 +4647,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     return raw == null
         ? null
         : dco_decode_box_autoadd_schema_field_model_dto(raw);
+  }
+
+  @protected
+  SequenceReason? dco_decode_opt_box_autoadd_sequence_reason(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_sequence_reason(raw);
   }
 
   @protected
@@ -4150,6 +4679,16 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     return raw == null
         ? null
         : dco_decode_box_autoadd_topic_analysis_report(raw);
+  }
+
+  @protected
+  TopicComparisonReport? dco_decode_opt_box_autoadd_topic_comparison_report(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_topic_comparison_report(raw);
   }
 
   @protected
@@ -4214,6 +4753,12 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   List<KafkaHeader>? dco_decode_opt_list_kafka_header(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_list_kafka_header(raw);
+  }
+
+  @protected
+  List<PartitionSequence>? dco_decode_opt_list_partition_sequence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_partition_sequence(raw);
   }
 
   @protected
@@ -4308,6 +4853,26 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       underReplicated: dco_decode_bool(arr[4]),
       leaderless: dco_decode_bool(arr[5]),
     );
+  }
+
+  @protected
+  PartitionSequence dco_decode_partition_sequence(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return PartitionSequence(
+      partition: dco_decode_i_32(arr[0]),
+      result: dco_decode_partition_sequence_result(arr[1]),
+      recordsA: dco_decode_i_64(arr[2]),
+      recordsB: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  PartitionSequenceResult dco_decode_partition_sequence_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PartitionSequenceResult.values[raw as int];
   }
 
   @protected
@@ -4419,6 +4984,29 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  SampleRecord dco_decode_sample_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return SampleRecord(
+      partition: dco_decode_i_32(arr[0]),
+      offset: dco_decode_i_64(arr[1]),
+      timestampMs: dco_decode_i_64(arr[2]),
+      recordCount: dco_decode_i_64(arr[3]),
+      isTombstone: dco_decode_bool(arr[4]),
+      state: dco_decode_sample_record_state(arr[5]),
+      preview: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
+  SampleRecordState dco_decode_sample_record_state(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SampleRecordState.values[raw as int];
+  }
+
+  @protected
   SchemaCompatibilityResult dco_decode_schema_compatibility_result(
     dynamic raw,
   ) {
@@ -4519,6 +5107,25 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   SearchScope dco_decode_search_scope(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return SearchScope.values[raw as int];
+  }
+
+  @protected
+  SequenceReason dco_decode_sequence_reason(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SequenceReason.values[raw as int];
+  }
+
+  @protected
+  SequenceReasonCounts dco_decode_sequence_reason_counts(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SequenceReasonCounts(
+      countDiffers: dco_decode_i_64(arr[0]),
+      orderDiffers: dco_decode_i_64(arr[1]),
+      earlierRecordDiffers: dco_decode_i_64(arr[2]),
+    );
   }
 
   @protected
@@ -4634,6 +5241,41 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   StepState dco_decode_step_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return StepState.values[raw as int];
+  }
+
+  @protected
+  StructureDifferenceKind dco_decode_structure_difference_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StructureDifferenceKind.values[raw as int];
+  }
+
+  @protected
+  StructureField dco_decode_structure_field(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return StructureField(
+      path: dco_decode_String(arr[0]),
+      kind: dco_decode_structure_difference_kind(arr[1]),
+      keysA: dco_decode_i_64(arr[2]),
+      keysB: dco_decode_i_64(arr[3]),
+      typesA: dco_decode_list_String(arr[4]),
+      typesB: dco_decode_list_String(arr[5]),
+    );
+  }
+
+  @protected
+  StructureSummary dco_decode_structure_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return StructureSummary(
+      fields: dco_decode_list_structure_field(arr[0]),
+      total: dco_decode_i_64(arr[1]),
+      complete: dco_decode_bool(arr[2]),
+    );
   }
 
   @protected
@@ -4804,6 +5446,95 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       analysisLimits: dco_decode_opt_list_analysis_limit(arr[27]),
       trackedFieldCount: dco_decode_opt_box_autoadd_i_64(arr[28]),
       completeUntilMs: dco_decode_opt_box_autoadd_i_64(arr[29]),
+    );
+  }
+
+  @protected
+  TopicComparisonOptions dco_decode_topic_comparison_options(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TopicComparisonOptions(
+      depth: dco_decode_comparison_depth(arr[0]),
+      ignorePaths: dco_decode_list_String(arr[1]),
+      nullEqualsMissing: dco_decode_bool(arr[2]),
+      startTimestampMs: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      endTimestampMs: dco_decode_opt_box_autoadd_i_64(arr[4]),
+    );
+  }
+
+  @protected
+  TopicComparisonProgress dco_decode_topic_comparison_progress(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TopicComparisonProgress(
+      phase: dco_decode_comparison_phase(arr[0]),
+      sideA: dco_decode_comparison_side_progress(arr[1]),
+      sideB: dco_decode_comparison_side_progress(arr[2]),
+      errorMessage: dco_decode_opt_String(arr[3]),
+      errorSide: dco_decode_opt_box_autoadd_comparison_side_id(arr[4]),
+      report: dco_decode_opt_box_autoadd_topic_comparison_report(arr[5]),
+    );
+  }
+
+  @protected
+  TopicComparisonReport dco_decode_topic_comparison_report(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 21)
+      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    return TopicComparisonReport(
+      sideA: dco_decode_comparison_side_summary(arr[0]),
+      sideB: dco_decode_comparison_side_summary(arr[1]),
+      depth: dco_decode_comparison_depth(arr[2]),
+      ignorePaths: dco_decode_list_String(arr[3]),
+      nullEqualsMissing: dco_decode_bool(arr[4]),
+      startTimestampMs: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      endTimestampMs: dco_decode_opt_box_autoadd_i_64(arr[6]),
+      scanStartedAtMs: dco_decode_i_64(arr[7]),
+      durationMs: dco_decode_i_64(arr[8]),
+      cancelled: dco_decode_bool(arr[9]),
+      outdatedSide: dco_decode_opt_box_autoadd_comparison_side_id(arr[10]),
+      verdict: dco_decode_comparison_verdict(arr[11]),
+      counts: dco_decode_class_counts(arr[12]),
+      sequenceReasons: dco_decode_sequence_reason_counts(arr[13]),
+      structure: dco_decode_structure_summary(arr[14]),
+      partitionSequences: dco_decode_opt_list_partition_sequence(arr[15]),
+      recordsWithoutKeySame: dco_decode_opt_box_autoadd_bool(arr[16]),
+      samples: dco_decode_list_comparison_sample(arr[17]),
+      frequentFields: dco_decode_list_frequent_field(arr[18]),
+      comparedSamples: dco_decode_i_64(arr[19]),
+      limits: dco_decode_list_comparison_limit(arr[20]),
+    );
+  }
+
+  @protected
+  TopicComparisonRequest dco_decode_topic_comparison_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TopicComparisonRequest(
+      comparisonId: dco_decode_i_64(arr[0]),
+      sideA: dco_decode_topic_comparison_side(arr[1]),
+      sideB: dco_decode_topic_comparison_side(arr[2]),
+      options: dco_decode_topic_comparison_options(arr[3]),
+    );
+  }
+
+  @protected
+  TopicComparisonSide dco_decode_topic_comparison_side(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return TopicComparisonSide(
+      profile: dco_decode_cluster_profile(arr[0]),
+      topic: dco_decode_String(arr[1]),
+      localSchemas: dco_decode_opt_box_autoadd_topic_local_schemas_dto(arr[2]),
     );
   }
 
@@ -5141,6 +5872,15 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  RustStreamSink<List<ConsumerGroupLag>>
+  sse_decode_StreamSink_list_consumer_group_lag_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<RustLogRecord> sse_decode_StreamSink_rust_log_record_Sse(
     SseDeserializer deserializer,
   ) {
@@ -5151,6 +5891,15 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   @protected
   RustStreamSink<TopicAnalysisProgress>
   sse_decode_StreamSink_topic_analysis_progress_Sse(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<TopicComparisonProgress>
+  sse_decode_StreamSink_topic_comparison_progress_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -5311,11 +6060,28 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ComparisonSideId sse_decode_box_autoadd_comparison_side_id(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_comparison_side_id(deserializer));
+  }
+
+  @protected
   ConsumeRequest sse_decode_box_autoadd_consume_request(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_consume_request(deserializer));
+  }
+
+  @protected
+  ConsumerGroupLagStreamRequest
+  sse_decode_box_autoadd_consumer_group_lag_stream_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_consumer_group_lag_stream_request(deserializer));
   }
 
   @protected
@@ -5465,11 +6231,27 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  SampleRecord sse_decode_box_autoadd_sample_record(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sample_record(deserializer));
+  }
+
+  @protected
   SchemaFieldModelDto sse_decode_box_autoadd_schema_field_model_dto(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_schema_field_model_dto(deserializer));
+  }
+
+  @protected
+  SequenceReason sse_decode_box_autoadd_sequence_reason(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sequence_reason(deserializer));
   }
 
   @protected
@@ -5510,6 +6292,22 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_topic_analysis_report(deserializer));
+  }
+
+  @protected
+  TopicComparisonReport sse_decode_box_autoadd_topic_comparison_report(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_topic_comparison_report(deserializer));
+  }
+
+  @protected
+  TopicComparisonRequest sse_decode_box_autoadd_topic_comparison_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_topic_comparison_request(deserializer));
   }
 
   @protected
@@ -5596,6 +6394,25 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       data: var_data,
       error: var_error,
       message: var_message,
+    );
+  }
+
+  @protected
+  ClassCounts sse_decode_class_counts(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_equal = sse_decode_i_64(deserializer);
+    var var_onlyInA = sse_decode_i_64(deserializer);
+    var var_onlyInB = sse_decode_i_64(deserializer);
+    var var_structureDiffers = sse_decode_i_64(deserializer);
+    var var_valueDiffers = sse_decode_i_64(deserializer);
+    var var_sequenceDiffers = sse_decode_i_64(deserializer);
+    return ClassCounts(
+      equal: var_equal,
+      onlyInA: var_onlyInA,
+      onlyInB: var_onlyInB,
+      structureDiffers: var_structureDiffers,
+      valueDiffers: var_valueDiffers,
+      sequenceDiffers: var_sequenceDiffers,
     );
   }
 
@@ -5696,6 +6513,140 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  CompactionRisk sse_decode_compaction_risk(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return CompactionRisk.values[inner];
+  }
+
+  @protected
+  ComparisonDepth sse_decode_comparison_depth(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ComparisonDepth.values[inner];
+  }
+
+  @protected
+  ComparisonLimit sse_decode_comparison_limit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_comparison_limit_kind(deserializer);
+    var var_limit = sse_decode_i_64(deserializer);
+    var var_reached = sse_decode_bool(deserializer);
+    return ComparisonLimit(
+      kind: var_kind,
+      limit: var_limit,
+      reached: var_reached,
+    );
+  }
+
+  @protected
+  ComparisonLimitKind sse_decode_comparison_limit_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ComparisonLimitKind.values[inner];
+  }
+
+  @protected
+  ComparisonPhase sse_decode_comparison_phase(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ComparisonPhase.values[inner];
+  }
+
+  @protected
+  ComparisonSample sse_decode_comparison_sample(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_class_ = sse_decode_difference_class(deserializer);
+    var var_reason = sse_decode_opt_box_autoadd_sequence_reason(deserializer);
+    var var_key = sse_decode_opt_String(deserializer);
+    var var_keyIsShortened = sse_decode_bool(deserializer);
+    var var_recordA = sse_decode_opt_box_autoadd_sample_record(deserializer);
+    var var_recordB = sse_decode_opt_box_autoadd_sample_record(deserializer);
+    var var_differences = sse_decode_list_field_difference(deserializer);
+    var var_differencesTotal = sse_decode_i_64(deserializer);
+    return ComparisonSample(
+      class_: var_class_,
+      reason: var_reason,
+      key: var_key,
+      keyIsShortened: var_keyIsShortened,
+      recordA: var_recordA,
+      recordB: var_recordB,
+      differences: var_differences,
+      differencesTotal: var_differencesTotal,
+    );
+  }
+
+  @protected
+  ComparisonSideId sse_decode_comparison_side_id(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ComparisonSideId.values[inner];
+  }
+
+  @protected
+  ComparisonSideProgress sse_decode_comparison_side_progress(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_recordsRead = sse_decode_i_64(deserializer);
+    var var_estimatedTotal = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return ComparisonSideProgress(
+      recordsRead: var_recordsRead,
+      estimatedTotal: var_estimatedTotal,
+    );
+  }
+
+  @protected
+  ComparisonSideSummary sse_decode_comparison_side_summary(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_topic = sse_decode_String(deserializer);
+    var var_clusterName = sse_decode_String(deserializer);
+    var var_partitionCount = sse_decode_i_32(deserializer);
+    var var_recordsRead = sse_decode_i_64(deserializer);
+    var var_recordsWithoutKey = sse_decode_i_64(deserializer);
+    var var_undecodedValues = sse_decode_i_64(deserializer);
+    var var_undecodedKeys = sse_decode_i_64(deserializer);
+    var var_untrackedRecords = sse_decode_i_64(deserializer);
+    var var_orderNotVerifiableKeys = sse_decode_i_64(deserializer);
+    var var_oldestTimestampMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_newestTimestampMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_cleanupPolicy = sse_decode_opt_String(deserializer);
+    var var_minCompactionLagMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_compactionRisk = sse_decode_compaction_risk(deserializer);
+    var var_unreadable = sse_decode_list_unreadable_partition(deserializer);
+    return ComparisonSideSummary(
+      topic: var_topic,
+      clusterName: var_clusterName,
+      partitionCount: var_partitionCount,
+      recordsRead: var_recordsRead,
+      recordsWithoutKey: var_recordsWithoutKey,
+      undecodedValues: var_undecodedValues,
+      undecodedKeys: var_undecodedKeys,
+      untrackedRecords: var_untrackedRecords,
+      orderNotVerifiableKeys: var_orderNotVerifiableKeys,
+      oldestTimestampMs: var_oldestTimestampMs,
+      newestTimestampMs: var_newestTimestampMs,
+      cleanupPolicy: var_cleanupPolicy,
+      minCompactionLagMs: var_minCompactionLagMs,
+      compactionRisk: var_compactionRisk,
+      unreadable: var_unreadable,
+    );
+  }
+
+  @protected
+  ComparisonVerdict sse_decode_comparison_verdict(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ComparisonVerdict.values[inner];
+  }
+
+  @protected
   ConnectionDiagnosis sse_decode_connection_diagnosis(
     SseDeserializer deserializer,
   ) {
@@ -5789,6 +6740,23 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ConsumerGroupLagStreamRequest sse_decode_consumer_group_lag_stream_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_profile = sse_decode_cluster_profile(deserializer);
+    var var_groupIds = sse_decode_list_String(deserializer);
+    var var_maxConcurrency = sse_decode_u_32(deserializer);
+    var var_chunkSize = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return ConsumerGroupLagStreamRequest(
+      profile: var_profile,
+      groupIds: var_groupIds,
+      maxConcurrency: var_maxConcurrency,
+      chunkSize: var_chunkSize,
+    );
+  }
+
+  @protected
   ConsumerGroupMember sse_decode_consumer_group_member(
     SseDeserializer deserializer,
   ) {
@@ -5828,6 +6796,13 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return DiagnosisStage.values[inner];
+  }
+
+  @protected
+  DifferenceClass sse_decode_difference_class(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DifferenceClass.values[inner];
   }
 
   @protected
@@ -5919,6 +6894,30 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       removed: var_removed,
       countDelta: var_countDelta,
     );
+  }
+
+  @protected
+  FieldDifference sse_decode_field_difference(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_kind = sse_decode_field_difference_kind(deserializer);
+    var var_valueA = sse_decode_opt_String(deserializer);
+    var var_valueB = sse_decode_opt_String(deserializer);
+    return FieldDifference(
+      path: var_path,
+      kind: var_kind,
+      valueA: var_valueA,
+      valueB: var_valueB,
+    );
+  }
+
+  @protected
+  FieldDifferenceKind sse_decode_field_difference_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return FieldDifferenceKind.values[inner];
   }
 
   @protected
@@ -6091,6 +7090,14 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return FramingDto.values[inner];
+  }
+
+  @protected
+  FrequentField sse_decode_frequent_field(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_samples = sse_decode_i_64(deserializer);
+    return FrequentField(path: var_path, samples: var_samples);
   }
 
   @protected
@@ -6330,6 +7337,34 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  List<ComparisonLimit> sse_decode_list_comparison_limit(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ComparisonLimit>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_comparison_limit(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ComparisonSample> sse_decode_list_comparison_sample(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ComparisonSample>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_comparison_sample(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<ConsumerGroupLag> sse_decode_list_consumer_group_lag(
     SseDeserializer deserializer,
   ) {
@@ -6379,6 +7414,20 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     var ans_ = <FieldDelta>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_field_delta(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FieldDifference> sse_decode_list_field_difference(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FieldDifference>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_field_difference(deserializer));
     }
     return ans_;
   }
@@ -6435,6 +7484,20 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     var ans_ = <FilterScalarDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_filter_scalar_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<FrequentField> sse_decode_list_frequent_field(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <FrequentField>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_frequent_field(deserializer));
     }
     return ans_;
   }
@@ -6598,6 +7661,20 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  List<PartitionSequence> sse_decode_list_partition_sequence(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PartitionSequence>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_partition_sequence(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PartitionTimeProbe> sse_decode_list_partition_time_probe(
     SseDeserializer deserializer,
   ) {
@@ -6743,6 +7820,20 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     var ans_ = <StageResult>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_stage_result(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<StructureField> sse_decode_list_structure_field(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <StructureField>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_structure_field(deserializer));
     }
     return ans_;
   }
@@ -7129,6 +8220,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  ComparisonSideId? sse_decode_opt_box_autoadd_comparison_side_id(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_comparison_side_id(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   DiagnosisHint? sse_decode_opt_box_autoadd_diagnosis_hint(
     SseDeserializer deserializer,
   ) {
@@ -7371,6 +8475,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  SampleRecord? sse_decode_opt_box_autoadd_sample_record(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sample_record(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   SchemaFieldModelDto? sse_decode_opt_box_autoadd_schema_field_model_dto(
     SseDeserializer deserializer,
   ) {
@@ -7378,6 +8495,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_schema_field_model_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SequenceReason? sse_decode_opt_box_autoadd_sequence_reason(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sequence_reason(deserializer));
     } else {
       return null;
     }
@@ -7417,6 +8547,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_topic_analysis_report(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TopicComparisonReport? sse_decode_opt_box_autoadd_topic_comparison_report(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_topic_comparison_report(deserializer));
     } else {
       return null;
     }
@@ -7528,6 +8671,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_list_kafka_header(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  List<PartitionSequence>? sse_decode_opt_list_partition_sequence(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_partition_sequence(deserializer));
     } else {
       return null;
     }
@@ -7668,6 +8824,32 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  PartitionSequence sse_decode_partition_sequence(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_partition = sse_decode_i_32(deserializer);
+    var var_result = sse_decode_partition_sequence_result(deserializer);
+    var var_recordsA = sse_decode_i_64(deserializer);
+    var var_recordsB = sse_decode_i_64(deserializer);
+    return PartitionSequence(
+      partition: var_partition,
+      result: var_result,
+      recordsA: var_recordsA,
+      recordsB: var_recordsB,
+    );
+  }
+
+  @protected
+  PartitionSequenceResult sse_decode_partition_sequence_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PartitionSequenceResult.values[inner];
+  }
+
+  @protected
   PartitionTimeProbe sse_decode_partition_time_probe(
     SseDeserializer deserializer,
   ) {
@@ -7784,6 +8966,36 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       message: var_message,
       timestampMs: var_timestampMs,
     );
+  }
+
+  @protected
+  SampleRecord sse_decode_sample_record(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_partition = sse_decode_i_32(deserializer);
+    var var_offset = sse_decode_i_64(deserializer);
+    var var_timestampMs = sse_decode_i_64(deserializer);
+    var var_recordCount = sse_decode_i_64(deserializer);
+    var var_isTombstone = sse_decode_bool(deserializer);
+    var var_state = sse_decode_sample_record_state(deserializer);
+    var var_preview = sse_decode_opt_String(deserializer);
+    return SampleRecord(
+      partition: var_partition,
+      offset: var_offset,
+      timestampMs: var_timestampMs,
+      recordCount: var_recordCount,
+      isTombstone: var_isTombstone,
+      state: var_state,
+      preview: var_preview,
+    );
+  }
+
+  @protected
+  SampleRecordState sse_decode_sample_record_state(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SampleRecordState.values[inner];
   }
 
   @protected
@@ -7912,6 +9124,28 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  SequenceReason sse_decode_sequence_reason(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SequenceReason.values[inner];
+  }
+
+  @protected
+  SequenceReasonCounts sse_decode_sequence_reason_counts(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_countDiffers = sse_decode_i_64(deserializer);
+    var var_orderDiffers = sse_decode_i_64(deserializer);
+    var var_earlierRecordDiffers = sse_decode_i_64(deserializer);
+    return SequenceReasonCounts(
+      countDiffers: var_countDiffers,
+      orderDiffers: var_orderDiffers,
+      earlierRecordDiffers: var_earlierRecordDiffers,
+    );
+  }
+
+  @protected
   ServerCheck sse_decode_server_check(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_entry = sse_decode_String(deserializer);
@@ -8029,6 +9263,47 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return StepState.values[inner];
+  }
+
+  @protected
+  StructureDifferenceKind sse_decode_structure_difference_kind(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return StructureDifferenceKind.values[inner];
+  }
+
+  @protected
+  StructureField sse_decode_structure_field(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_kind = sse_decode_structure_difference_kind(deserializer);
+    var var_keysA = sse_decode_i_64(deserializer);
+    var var_keysB = sse_decode_i_64(deserializer);
+    var var_typesA = sse_decode_list_String(deserializer);
+    var var_typesB = sse_decode_list_String(deserializer);
+    return StructureField(
+      path: var_path,
+      kind: var_kind,
+      keysA: var_keysA,
+      keysB: var_keysB,
+      typesA: var_typesA,
+      typesB: var_typesB,
+    );
+  }
+
+  @protected
+  StructureSummary sse_decode_structure_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_fields = sse_decode_list_structure_field(deserializer);
+    var var_total = sse_decode_i_64(deserializer);
+    var var_complete = sse_decode_bool(deserializer);
+    return StructureSummary(
+      fields: var_fields,
+      total: var_total,
+      complete: var_complete,
+    );
   }
 
   @protected
@@ -8260,6 +9535,141 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       analysisLimits: var_analysisLimits,
       trackedFieldCount: var_trackedFieldCount,
       completeUntilMs: var_completeUntilMs,
+    );
+  }
+
+  @protected
+  TopicComparisonOptions sse_decode_topic_comparison_options(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_depth = sse_decode_comparison_depth(deserializer);
+    var var_ignorePaths = sse_decode_list_String(deserializer);
+    var var_nullEqualsMissing = sse_decode_bool(deserializer);
+    var var_startTimestampMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_endTimestampMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return TopicComparisonOptions(
+      depth: var_depth,
+      ignorePaths: var_ignorePaths,
+      nullEqualsMissing: var_nullEqualsMissing,
+      startTimestampMs: var_startTimestampMs,
+      endTimestampMs: var_endTimestampMs,
+    );
+  }
+
+  @protected
+  TopicComparisonProgress sse_decode_topic_comparison_progress(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_phase = sse_decode_comparison_phase(deserializer);
+    var var_sideA = sse_decode_comparison_side_progress(deserializer);
+    var var_sideB = sse_decode_comparison_side_progress(deserializer);
+    var var_errorMessage = sse_decode_opt_String(deserializer);
+    var var_errorSide = sse_decode_opt_box_autoadd_comparison_side_id(
+      deserializer,
+    );
+    var var_report = sse_decode_opt_box_autoadd_topic_comparison_report(
+      deserializer,
+    );
+    return TopicComparisonProgress(
+      phase: var_phase,
+      sideA: var_sideA,
+      sideB: var_sideB,
+      errorMessage: var_errorMessage,
+      errorSide: var_errorSide,
+      report: var_report,
+    );
+  }
+
+  @protected
+  TopicComparisonReport sse_decode_topic_comparison_report(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sideA = sse_decode_comparison_side_summary(deserializer);
+    var var_sideB = sse_decode_comparison_side_summary(deserializer);
+    var var_depth = sse_decode_comparison_depth(deserializer);
+    var var_ignorePaths = sse_decode_list_String(deserializer);
+    var var_nullEqualsMissing = sse_decode_bool(deserializer);
+    var var_startTimestampMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_endTimestampMs = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_scanStartedAtMs = sse_decode_i_64(deserializer);
+    var var_durationMs = sse_decode_i_64(deserializer);
+    var var_cancelled = sse_decode_bool(deserializer);
+    var var_outdatedSide = sse_decode_opt_box_autoadd_comparison_side_id(
+      deserializer,
+    );
+    var var_verdict = sse_decode_comparison_verdict(deserializer);
+    var var_counts = sse_decode_class_counts(deserializer);
+    var var_sequenceReasons = sse_decode_sequence_reason_counts(deserializer);
+    var var_structure = sse_decode_structure_summary(deserializer);
+    var var_partitionSequences = sse_decode_opt_list_partition_sequence(
+      deserializer,
+    );
+    var var_recordsWithoutKeySame = sse_decode_opt_box_autoadd_bool(
+      deserializer,
+    );
+    var var_samples = sse_decode_list_comparison_sample(deserializer);
+    var var_frequentFields = sse_decode_list_frequent_field(deserializer);
+    var var_comparedSamples = sse_decode_i_64(deserializer);
+    var var_limits = sse_decode_list_comparison_limit(deserializer);
+    return TopicComparisonReport(
+      sideA: var_sideA,
+      sideB: var_sideB,
+      depth: var_depth,
+      ignorePaths: var_ignorePaths,
+      nullEqualsMissing: var_nullEqualsMissing,
+      startTimestampMs: var_startTimestampMs,
+      endTimestampMs: var_endTimestampMs,
+      scanStartedAtMs: var_scanStartedAtMs,
+      durationMs: var_durationMs,
+      cancelled: var_cancelled,
+      outdatedSide: var_outdatedSide,
+      verdict: var_verdict,
+      counts: var_counts,
+      sequenceReasons: var_sequenceReasons,
+      structure: var_structure,
+      partitionSequences: var_partitionSequences,
+      recordsWithoutKeySame: var_recordsWithoutKeySame,
+      samples: var_samples,
+      frequentFields: var_frequentFields,
+      comparedSamples: var_comparedSamples,
+      limits: var_limits,
+    );
+  }
+
+  @protected
+  TopicComparisonRequest sse_decode_topic_comparison_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_comparisonId = sse_decode_i_64(deserializer);
+    var var_sideA = sse_decode_topic_comparison_side(deserializer);
+    var var_sideB = sse_decode_topic_comparison_side(deserializer);
+    var var_options = sse_decode_topic_comparison_options(deserializer);
+    return TopicComparisonRequest(
+      comparisonId: var_comparisonId,
+      sideA: var_sideA,
+      sideB: var_sideB,
+      options: var_options,
+    );
+  }
+
+  @protected
+  TopicComparisonSide sse_decode_topic_comparison_side(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_profile = sse_decode_cluster_profile(deserializer);
+    var var_topic = sse_decode_String(deserializer);
+    var var_localSchemas = sse_decode_opt_box_autoadd_topic_local_schemas_dto(
+      deserializer,
+    );
+    return TopicComparisonSide(
+      profile: var_profile,
+      topic: var_topic,
+      localSchemas: var_localSchemas,
     );
   }
 
@@ -8666,6 +10076,23 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_StreamSink_list_consumer_group_lag_Sse(
+    RustStreamSink<List<ConsumerGroupLag>> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_consumer_group_lag,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_rust_log_record_Sse(
     RustStreamSink<RustLogRecord> self,
     SseSerializer serializer,
@@ -8692,6 +10119,23 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_topic_analysis_progress,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_topic_comparison_progress_Sse(
+    RustStreamSink<TopicComparisonProgress> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_topic_comparison_progress,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -8834,12 +10278,30 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_box_autoadd_comparison_side_id(
+    ComparisonSideId self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_comparison_side_id(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_consume_request(
     ConsumeRequest self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_consume_request(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_consumer_group_lag_stream_request(
+    ConsumerGroupLagStreamRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_consumer_group_lag_stream_request(self, serializer);
   }
 
   @protected
@@ -9008,12 +10470,30 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_box_autoadd_sample_record(
+    SampleRecord self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sample_record(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_schema_field_model_dto(
     SchemaFieldModelDto self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_schema_field_model_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_sequence_reason(
+    SequenceReason self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sequence_reason(self, serializer);
   }
 
   @protected
@@ -9059,6 +10539,24 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_topic_analysis_report(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_topic_comparison_report(
+    TopicComparisonReport self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topic_comparison_report(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_topic_comparison_request(
+    TopicComparisonRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topic_comparison_request(self, serializer);
   }
 
   @protected
@@ -9150,6 +10648,17 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_class_counts(ClassCounts self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.equal, serializer);
+    sse_encode_i_64(self.onlyInA, serializer);
+    sse_encode_i_64(self.onlyInB, serializer);
+    sse_encode_i_64(self.structureDiffers, serializer);
+    sse_encode_i_64(self.valueDiffers, serializer);
+    sse_encode_i_64(self.sequenceDiffers, serializer);
+  }
+
+  @protected
   void sse_encode_client_properties_preview(
     ClientPropertiesPreview self,
     SseSerializer serializer,
@@ -9215,6 +10724,120 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_compaction_risk(
+    CompactionRisk self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_depth(
+    ComparisonDepth self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_limit(
+    ComparisonLimit self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_comparison_limit_kind(self.kind, serializer);
+    sse_encode_i_64(self.limit, serializer);
+    sse_encode_bool(self.reached, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_limit_kind(
+    ComparisonLimitKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_phase(
+    ComparisonPhase self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_sample(
+    ComparisonSample self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_difference_class(self.class_, serializer);
+    sse_encode_opt_box_autoadd_sequence_reason(self.reason, serializer);
+    sse_encode_opt_String(self.key, serializer);
+    sse_encode_bool(self.keyIsShortened, serializer);
+    sse_encode_opt_box_autoadd_sample_record(self.recordA, serializer);
+    sse_encode_opt_box_autoadd_sample_record(self.recordB, serializer);
+    sse_encode_list_field_difference(self.differences, serializer);
+    sse_encode_i_64(self.differencesTotal, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_side_id(
+    ComparisonSideId self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_side_progress(
+    ComparisonSideProgress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.recordsRead, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.estimatedTotal, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_side_summary(
+    ComparisonSideSummary self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.topic, serializer);
+    sse_encode_String(self.clusterName, serializer);
+    sse_encode_i_32(self.partitionCount, serializer);
+    sse_encode_i_64(self.recordsRead, serializer);
+    sse_encode_i_64(self.recordsWithoutKey, serializer);
+    sse_encode_i_64(self.undecodedValues, serializer);
+    sse_encode_i_64(self.undecodedKeys, serializer);
+    sse_encode_i_64(self.untrackedRecords, serializer);
+    sse_encode_i_64(self.orderNotVerifiableKeys, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.oldestTimestampMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.newestTimestampMs, serializer);
+    sse_encode_opt_String(self.cleanupPolicy, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.minCompactionLagMs, serializer);
+    sse_encode_compaction_risk(self.compactionRisk, serializer);
+    sse_encode_list_unreadable_partition(self.unreadable, serializer);
+  }
+
+  @protected
+  void sse_encode_comparison_verdict(
+    ComparisonVerdict self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_connection_diagnosis(
     ConnectionDiagnosis self,
     SseSerializer serializer,
@@ -9277,6 +10900,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_consumer_group_lag_stream_request(
+    ConsumerGroupLagStreamRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_cluster_profile(self.profile, serializer);
+    sse_encode_list_String(self.groupIds, serializer);
+    sse_encode_u_32(self.maxConcurrency, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.chunkSize, serializer);
+  }
+
+  @protected
   void sse_encode_consumer_group_member(
     ConsumerGroupMember self,
     SseSerializer serializer,
@@ -9308,6 +10943,15 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   @protected
   void sse_encode_diagnosis_stage(
     DiagnosisStage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_difference_class(
+    DifferenceClass self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -9377,6 +11021,27 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_bool(self.added, serializer);
     sse_encode_bool(self.removed, serializer);
     sse_encode_opt_box_autoadd_i_64(self.countDelta, serializer);
+  }
+
+  @protected
+  void sse_encode_field_difference(
+    FieldDifference self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_field_difference_kind(self.kind, serializer);
+    sse_encode_opt_String(self.valueA, serializer);
+    sse_encode_opt_String(self.valueB, serializer);
+  }
+
+  @protected
+  void sse_encode_field_difference_kind(
+    FieldDifferenceKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -9523,6 +11188,13 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   void sse_encode_framing_dto(FramingDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_frequent_field(FrequentField self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_i_64(self.samples, serializer);
   }
 
   @protected
@@ -9714,6 +11386,30 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_comparison_limit(
+    List<ComparisonLimit> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_comparison_limit(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_comparison_sample(
+    List<ComparisonSample> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_comparison_sample(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_consumer_group_lag(
     List<ConsumerGroupLag> self,
     SseSerializer serializer,
@@ -9762,6 +11458,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_list_field_difference(
+    List<FieldDifference> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_field_difference(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_field_occurrence(
     List<FieldOccurrence> self,
     SseSerializer serializer,
@@ -9806,6 +11514,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_filter_scalar_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_frequent_field(
+    List<FrequentField> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_frequent_field(item, serializer);
     }
   }
 
@@ -9950,6 +11670,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_partition_row(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_partition_sequence(
+    List<PartitionSequence> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_partition_sequence(item, serializer);
     }
   }
 
@@ -10100,6 +11832,18 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_stage_result(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_structure_field(
+    List<StructureField> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_structure_field(item, serializer);
     }
   }
 
@@ -10427,6 +12171,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_comparison_side_id(
+    ComparisonSideId? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_comparison_side_id(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_diagnosis_hint(
     DiagnosisHint? self,
     SseSerializer serializer,
@@ -10668,6 +12425,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_sample_record(
+    SampleRecord? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sample_record(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_schema_field_model_dto(
     SchemaFieldModelDto? self,
     SseSerializer serializer,
@@ -10677,6 +12447,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_schema_field_model_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_sequence_reason(
+    SequenceReason? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sequence_reason(self, serializer);
     }
   }
 
@@ -10716,6 +12499,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_topic_analysis_report(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_topic_comparison_report(
+    TopicComparisonReport? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_topic_comparison_report(self, serializer);
     }
   }
 
@@ -10831,6 +12627,19 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_opt_list_partition_sequence(
+    List<PartitionSequence>? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_partition_sequence(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_list_prim_i_32_strict(
     Int32List? self,
     SseSerializer serializer,
@@ -10932,6 +12741,27 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_partition_sequence(
+    PartitionSequence self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.partition, serializer);
+    sse_encode_partition_sequence_result(self.result, serializer);
+    sse_encode_i_64(self.recordsA, serializer);
+    sse_encode_i_64(self.recordsB, serializer);
+  }
+
+  @protected
+  void sse_encode_partition_sequence_result(
+    PartitionSequenceResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_partition_time_probe(
     PartitionTimeProbe self,
     SseSerializer serializer,
@@ -11027,6 +12857,27 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_String(self.target, serializer);
     sse_encode_String(self.message, serializer);
     sse_encode_i_64(self.timestampMs, serializer);
+  }
+
+  @protected
+  void sse_encode_sample_record(SampleRecord self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.partition, serializer);
+    sse_encode_i_64(self.offset, serializer);
+    sse_encode_i_64(self.timestampMs, serializer);
+    sse_encode_i_64(self.recordCount, serializer);
+    sse_encode_bool(self.isTombstone, serializer);
+    sse_encode_sample_record_state(self.state, serializer);
+    sse_encode_opt_String(self.preview, serializer);
+  }
+
+  @protected
+  void sse_encode_sample_record_state(
+    SampleRecordState self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -11128,6 +12979,26 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   }
 
   @protected
+  void sse_encode_sequence_reason(
+    SequenceReason self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_sequence_reason_counts(
+    SequenceReasonCounts self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.countDiffers, serializer);
+    sse_encode_i_64(self.orderDiffers, serializer);
+    sse_encode_i_64(self.earlierRecordDiffers, serializer);
+  }
+
+  @protected
   void sse_encode_server_check(ServerCheck self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.entry, serializer);
@@ -11224,6 +13095,40 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
   void sse_encode_step_state(StepState self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_structure_difference_kind(
+    StructureDifferenceKind self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_structure_field(
+    StructureField self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_structure_difference_kind(self.kind, serializer);
+    sse_encode_i_64(self.keysA, serializer);
+    sse_encode_i_64(self.keysB, serializer);
+    sse_encode_list_String(self.typesA, serializer);
+    sse_encode_list_String(self.typesB, serializer);
+  }
+
+  @protected
+  void sse_encode_structure_summary(
+    StructureSummary self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_structure_field(self.fields, serializer);
+    sse_encode_i_64(self.total, serializer);
+    sse_encode_bool(self.complete, serializer);
   }
 
   @protected
@@ -11402,6 +13307,91 @@ class KafkalyzerRustLibApiImpl extends KafkalyzerRustLibApiImplPlatform
     sse_encode_opt_list_analysis_limit(self.analysisLimits, serializer);
     sse_encode_opt_box_autoadd_i_64(self.trackedFieldCount, serializer);
     sse_encode_opt_box_autoadd_i_64(self.completeUntilMs, serializer);
+  }
+
+  @protected
+  void sse_encode_topic_comparison_options(
+    TopicComparisonOptions self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_comparison_depth(self.depth, serializer);
+    sse_encode_list_String(self.ignorePaths, serializer);
+    sse_encode_bool(self.nullEqualsMissing, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.startTimestampMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.endTimestampMs, serializer);
+  }
+
+  @protected
+  void sse_encode_topic_comparison_progress(
+    TopicComparisonProgress self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_comparison_phase(self.phase, serializer);
+    sse_encode_comparison_side_progress(self.sideA, serializer);
+    sse_encode_comparison_side_progress(self.sideB, serializer);
+    sse_encode_opt_String(self.errorMessage, serializer);
+    sse_encode_opt_box_autoadd_comparison_side_id(self.errorSide, serializer);
+    sse_encode_opt_box_autoadd_topic_comparison_report(self.report, serializer);
+  }
+
+  @protected
+  void sse_encode_topic_comparison_report(
+    TopicComparisonReport self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_comparison_side_summary(self.sideA, serializer);
+    sse_encode_comparison_side_summary(self.sideB, serializer);
+    sse_encode_comparison_depth(self.depth, serializer);
+    sse_encode_list_String(self.ignorePaths, serializer);
+    sse_encode_bool(self.nullEqualsMissing, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.startTimestampMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.endTimestampMs, serializer);
+    sse_encode_i_64(self.scanStartedAtMs, serializer);
+    sse_encode_i_64(self.durationMs, serializer);
+    sse_encode_bool(self.cancelled, serializer);
+    sse_encode_opt_box_autoadd_comparison_side_id(
+      self.outdatedSide,
+      serializer,
+    );
+    sse_encode_comparison_verdict(self.verdict, serializer);
+    sse_encode_class_counts(self.counts, serializer);
+    sse_encode_sequence_reason_counts(self.sequenceReasons, serializer);
+    sse_encode_structure_summary(self.structure, serializer);
+    sse_encode_opt_list_partition_sequence(self.partitionSequences, serializer);
+    sse_encode_opt_box_autoadd_bool(self.recordsWithoutKeySame, serializer);
+    sse_encode_list_comparison_sample(self.samples, serializer);
+    sse_encode_list_frequent_field(self.frequentFields, serializer);
+    sse_encode_i_64(self.comparedSamples, serializer);
+    sse_encode_list_comparison_limit(self.limits, serializer);
+  }
+
+  @protected
+  void sse_encode_topic_comparison_request(
+    TopicComparisonRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.comparisonId, serializer);
+    sse_encode_topic_comparison_side(self.sideA, serializer);
+    sse_encode_topic_comparison_side(self.sideB, serializer);
+    sse_encode_topic_comparison_options(self.options, serializer);
+  }
+
+  @protected
+  void sse_encode_topic_comparison_side(
+    TopicComparisonSide self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_cluster_profile(self.profile, serializer);
+    sse_encode_String(self.topic, serializer);
+    sse_encode_opt_box_autoadd_topic_local_schemas_dto(
+      self.localSchemas,
+      serializer,
+    );
   }
 
   @protected

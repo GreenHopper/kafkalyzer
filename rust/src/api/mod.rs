@@ -15,6 +15,7 @@ pub mod profile_crypto;
 pub mod profile_tools;
 pub mod report_compare;
 pub mod schema_registry;
+pub mod topic_compare;
 pub mod topic_config;
 
 pub fn init_app() {

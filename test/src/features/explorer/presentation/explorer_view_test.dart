@@ -11,11 +11,14 @@ import 'package:kafkalyzer/src/features/schema/presentation/widgets/schema_viewe
 import 'package:kafkalyzer/src/features/schema/presentation/widgets/subject_browser_list.dart';
 import 'package:kafkalyzer/src/features/topic/domain/topic_list_query.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_comparison_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_view_controllers.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
+import 'package:kafkalyzer/src/rust/api/topic_compare.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart';
 import 'package:kafkalyzer/src/rust/api/schema_registry.dart' as schema_api;
@@ -38,6 +41,7 @@ import 'package:kafkalyzer/src/features/cluster/data/recent_topics_service.dart'
   TopicViewControllerRegistry,
   SchemaController,
 ])
+import '../../topic/comparison_test_data.dart';
 import 'explorer_view_test.mocks.dart';
 
 /// The topic detail view loads partition health through this service; the
@@ -91,6 +95,16 @@ void main() {
     // Use FixedMockTopicController to handle missing hasCachedTopics stub in generated mocks
     mockTopicController = FixedMockTopicController();
     mockRegistry = MockTopicViewControllerRegistry();
+    final searchControllers = <String, TopicTabSearchController>{};
+    addTearDown(() {
+      for (final ctrl in searchControllers.values) {
+        ctrl.dispose();
+      }
+    });
+    when(mockRegistry.search(any, any)).thenAnswer((inv) {
+      final key = inv.positionalArguments[0] as String;
+      return searchControllers.putIfAbsent(key, TopicTabSearchController.new);
+    });
     when(mockTopicController.viewControllers).thenReturn(mockRegistry);
     mockSchemaController = FixedMockSchemaController();
 
@@ -112,6 +126,9 @@ void main() {
     when(mockActiveConnectionController.addListener(any)).thenReturn(null);
     when(mockActiveConnectionController.removeListener(any)).thenReturn(null);
     when(mockActiveConnectionController.hasListeners).thenReturn(false);
+    when(
+      mockActiveConnectionController.duplicateTopicTab(any),
+    ).thenReturn(null);
 
     when(mockClusterListController.addListener(any)).thenReturn(null);
     when(mockClusterListController.removeListener(any)).thenReturn(null);
@@ -165,7 +182,9 @@ void main() {
     when(mockRegistry.stream(any)).thenReturn(fakeStreamController);
     fakeAnalysisController = FakeTopicAnalysisController();
     when(mockRegistry.analysis(any)).thenReturn(fakeAnalysisController);
+    when(mockRegistry.comparison(any)).thenReturn(TopicComparisonController());
     when(mockRegistry.analysis(any)).thenReturn(fakeAnalysisController);
+    when(mockRegistry.comparison(any)).thenReturn(TopicComparisonController());
     when(
       mockActiveConnectionController.openTopic(
         topic: anyNamed('topic'),
@@ -642,11 +661,7 @@ void main() {
       await tester.pump();
 
       verify(
-        mockActiveConnectionController.openTopic(
-          topic: topic,
-          profile: testProfile,
-          forceNew: true,
-        ),
+        mockActiveConnectionController.duplicateTopicTab('tab-1'),
       ).called(1);
 
       // Close tab (no active operation — closes immediately)
@@ -708,127 +723,153 @@ void main() {
       },
     );
 
-    testWidgets('shows close confirmation dialog when analysis is running', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    for (final operation in ['analysis', 'comparison']) {
+      testWidgets(
+        'shows close confirmation dialog when $operation is running',
+        (tester) async {
+          tester.view.physicalSize = const Size(1280, 800);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
 
-      const topic = TopicMetadata(
-        name: 'test-topic',
-        partitionCount: 1,
-        replicationFactor: 1,
+          const topic = TopicMetadata(
+            name: 'test-topic',
+            partitionCount: 1,
+            replicationFactor: 1,
+          );
+
+          final tab1 = OpenTopicRecord(topic, testProfile, id: 'tab-1');
+
+          if (operation == 'analysis') {
+            fakeAnalysisController.startAnalysisTest(0.3);
+          } else {
+            final harness = ComparisonHarness();
+            await harness.controller.selectSideB(oldTopic, newTopic);
+            await harness.controller.compare(oldTopic);
+            // A known share, because an endless animation never settles.
+            harness.events.add(
+              comparisonProgress(
+                ComparisonPhase.reading,
+                readA: 1,
+                totalA: 2,
+                totalB: 2,
+              ),
+            );
+            await tester.idle();
+            when(mockRegistry.comparison(any)).thenReturn(harness.controller);
+          }
+
+          when(mockClusterListController.isLoading).thenReturn(false);
+          when(mockClusterListController.clusters).thenReturn([testProfile]);
+          when(
+            mockActiveConnectionController.activeProfile,
+          ).thenReturn(testProfile);
+          when(mockActiveConnectionController.isConnecting).thenReturn(false);
+          when(mockTopicController.showInternalTopics).thenReturn(false);
+          when(mockTopicController.showStreamTopics).thenReturn(false);
+          when(mockTopicController.unhealthyTopicsOnly).thenReturn(false);
+          when(mockRegistry.facts(any, any, any)).thenAnswer(
+            (inv) => TopicFactsController(
+              profile: inv.positionalArguments[1] as ClusterProfile,
+              topicName: inv.positionalArguments[2] as String,
+            ),
+          );
+          when(mockActiveConnectionController.error).thenReturn(null);
+          when(mockTopicController.topicFilter).thenReturn('');
+          when(mockTopicController.topics(any)).thenReturn([topic]);
+          when(mockActiveConnectionController.openTopics).thenReturn([tab1]);
+          when(mockActiveConnectionController.activeTopic).thenReturn(tab1);
+          when(
+            mockTopicController.hasCachedTopics(testProfile),
+          ).thenReturn(true);
+          when(mockTopicController.isLoading(testProfile)).thenReturn(false);
+          when(mockTopicController.getTopics(testProfile)).thenReturn([topic]);
+
+          await tester.pumpWidget(createWidgetUnderTest());
+          await tester.pump();
+
+          // The tab itself shows that something is running.
+          expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+          // Tap close button
+          final closeButton = find.byTooltip('Close Tab');
+          await tester.tap(closeButton.first);
+          await tester.pumpAndSettle();
+
+          // Dialog should appear
+          expect(find.text('Operation in Progress'), findsOneWidget);
+
+          // Tap Cancel — tab should NOT close
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+
+          verifyNever(mockActiveConnectionController.closeTopicTab('tab-1'));
+
+          // Tap close button again, this time confirm
+          await tester.tap(closeButton.first);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Close'));
+          await tester.pumpAndSettle();
+
+          verify(
+            mockActiveConnectionController.closeTopicTab('tab-1'),
+          ).called(1);
+        },
       );
 
-      final tab1 = OpenTopicRecord(topic, testProfile, id: 'tab-1');
+      testWidgets('closes tab immediately when no operation is running', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      // Set analysis to running state
-      fakeAnalysisController.startAnalysisTest(0.3);
+        const topic = TopicMetadata(
+          name: 'test-topic',
+          partitionCount: 1,
+          replicationFactor: 1,
+        );
 
-      when(mockClusterListController.isLoading).thenReturn(false);
-      when(mockClusterListController.clusters).thenReturn([testProfile]);
-      when(
-        mockActiveConnectionController.activeProfile,
-      ).thenReturn(testProfile);
-      when(mockActiveConnectionController.isConnecting).thenReturn(false);
-      when(mockTopicController.showInternalTopics).thenReturn(false);
-      when(mockTopicController.showStreamTopics).thenReturn(false);
-      when(mockTopicController.unhealthyTopicsOnly).thenReturn(false);
-      when(mockRegistry.facts(any, any, any)).thenAnswer(
-        (inv) => TopicFactsController(
-          profile: inv.positionalArguments[1] as ClusterProfile,
-          topicName: inv.positionalArguments[2] as String,
-        ),
-      );
-      when(mockActiveConnectionController.error).thenReturn(null);
-      when(mockTopicController.topicFilter).thenReturn('');
-      when(mockTopicController.topics(any)).thenReturn([topic]);
-      when(mockActiveConnectionController.openTopics).thenReturn([tab1]);
-      when(mockActiveConnectionController.activeTopic).thenReturn(tab1);
-      when(mockTopicController.hasCachedTopics(testProfile)).thenReturn(true);
-      when(mockTopicController.isLoading(testProfile)).thenReturn(false);
-      when(mockTopicController.getTopics(testProfile)).thenReturn([topic]);
+        final tab1 = OpenTopicRecord(topic, testProfile, id: 'tab-1');
 
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pump();
+        when(mockClusterListController.isLoading).thenReturn(false);
+        when(mockClusterListController.clusters).thenReturn([testProfile]);
+        when(
+          mockActiveConnectionController.activeProfile,
+        ).thenReturn(testProfile);
+        when(mockActiveConnectionController.isConnecting).thenReturn(false);
+        when(mockTopicController.showInternalTopics).thenReturn(false);
+        when(mockTopicController.showStreamTopics).thenReturn(false);
+        when(mockTopicController.unhealthyTopicsOnly).thenReturn(false);
+        when(mockRegistry.facts(any, any, any)).thenAnswer(
+          (inv) => TopicFactsController(
+            profile: inv.positionalArguments[1] as ClusterProfile,
+            topicName: inv.positionalArguments[2] as String,
+          ),
+        );
+        when(mockActiveConnectionController.error).thenReturn(null);
+        when(mockTopicController.topicFilter).thenReturn('');
+        when(mockTopicController.topics(any)).thenReturn([topic]);
+        when(mockActiveConnectionController.openTopics).thenReturn([tab1]);
+        when(mockActiveConnectionController.activeTopic).thenReturn(tab1);
+        when(mockTopicController.hasCachedTopics(testProfile)).thenReturn(true);
+        when(mockTopicController.isLoading(testProfile)).thenReturn(false);
+        when(mockTopicController.getTopics(testProfile)).thenReturn([topic]);
 
-      // Tap close button
-      final closeButton = find.byTooltip('Close Tab');
-      await tester.tap(closeButton.first);
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pump();
 
-      // Dialog should appear
-      expect(find.text('Operation in Progress'), findsOneWidget);
+        // Tap close button — no dialog should appear
+        final closeButton = find.byTooltip('Close Tab');
+        await tester.tap(closeButton.first);
+        await tester.pump();
 
-      // Tap Cancel — tab should NOT close
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+        // No dialog
+        expect(find.text('Operation in Progress'), findsNothing);
 
-      verifyNever(mockActiveConnectionController.closeTopicTab('tab-1'));
-
-      // Tap close button again, this time confirm
-      await tester.tap(closeButton.first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Close'));
-      await tester.pumpAndSettle();
-
-      verify(mockActiveConnectionController.closeTopicTab('tab-1')).called(1);
-    });
-
-    testWidgets('closes tab immediately when no operation is running', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1280, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-
-      const topic = TopicMetadata(
-        name: 'test-topic',
-        partitionCount: 1,
-        replicationFactor: 1,
-      );
-
-      final tab1 = OpenTopicRecord(topic, testProfile, id: 'tab-1');
-
-      when(mockClusterListController.isLoading).thenReturn(false);
-      when(mockClusterListController.clusters).thenReturn([testProfile]);
-      when(
-        mockActiveConnectionController.activeProfile,
-      ).thenReturn(testProfile);
-      when(mockActiveConnectionController.isConnecting).thenReturn(false);
-      when(mockTopicController.showInternalTopics).thenReturn(false);
-      when(mockTopicController.showStreamTopics).thenReturn(false);
-      when(mockTopicController.unhealthyTopicsOnly).thenReturn(false);
-      when(mockRegistry.facts(any, any, any)).thenAnswer(
-        (inv) => TopicFactsController(
-          profile: inv.positionalArguments[1] as ClusterProfile,
-          topicName: inv.positionalArguments[2] as String,
-        ),
-      );
-      when(mockActiveConnectionController.error).thenReturn(null);
-      when(mockTopicController.topicFilter).thenReturn('');
-      when(mockTopicController.topics(any)).thenReturn([topic]);
-      when(mockActiveConnectionController.openTopics).thenReturn([tab1]);
-      when(mockActiveConnectionController.activeTopic).thenReturn(tab1);
-      when(mockTopicController.hasCachedTopics(testProfile)).thenReturn(true);
-      when(mockTopicController.isLoading(testProfile)).thenReturn(false);
-      when(mockTopicController.getTopics(testProfile)).thenReturn([topic]);
-
-      await tester.pumpWidget(createWidgetUnderTest());
-      await tester.pump();
-
-      // Tap close button — no dialog should appear
-      final closeButton = find.byTooltip('Close Tab');
-      await tester.tap(closeButton.first);
-      await tester.pump();
-
-      // No dialog
-      expect(find.text('Operation in Progress'), findsNothing);
-
-      // Tab should close immediately
-      verify(mockActiveConnectionController.closeTopicTab('tab-1')).called(1);
-    });
+        // Tab should close immediately
+        verify(mockActiveConnectionController.closeTopicTab('tab-1')).called(1);
+      });
+    }
 
     testWidgets('collapses and expands topic sidebar via toggle buttons', (
       tester,
@@ -1056,6 +1097,9 @@ void main() {
         when(mockActiveConnectionController.activeTopic).thenReturn(record1);
         when(mockRegistry.stream(any)).thenReturn(streamCtrl);
         when(mockRegistry.analysis(any)).thenReturn(analysisCtrl);
+        when(
+          mockRegistry.comparison(any),
+        ).thenReturn(TopicComparisonController());
         when(
           mockTopicController.hasCachedTopics(disabledProfile),
         ).thenReturn(true);

@@ -59,6 +59,22 @@ class KafkaMetadataService {
     return api.fetchConsumerGroupLags(profile: profile, groupIds: groupIds);
   }
 
+  Stream<List<ConsumerGroupLag>> streamConsumerGroupLags({
+    required ClusterProfile profile,
+    required List<String> groupIds,
+    required int maxConcurrency,
+    int? chunkSize,
+  }) {
+    return api.streamConsumerGroupLags(
+      request: api.ConsumerGroupLagStreamRequest(
+        profile: profile,
+        groupIds: groupIds,
+        maxConcurrency: maxConcurrency,
+        chunkSize: chunkSize,
+      ),
+    );
+  }
+
   Future<api.PartitionOffsetDistribution> fetchPartitionOffsets({
     required ClusterProfile profile,
     required String topic,

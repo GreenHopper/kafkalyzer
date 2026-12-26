@@ -63,6 +63,16 @@ class _FakeMetadataService implements KafkaMetadataService {
   }
 
   @override
+  Stream<List<ConsumerGroupLag>> streamConsumerGroupLags({
+    required ClusterProfile profile,
+    required List<String> groupIds,
+    required int maxConcurrency,
+    int? chunkSize,
+  }) async* {
+    yield await fetchConsumerGroupLags(profile: profile, groupIds: groupIds);
+  }
+
+  @override
   Future<ConsumerGroupLag> fetchConsumerGroupLag({
     required ClusterProfile profile,
     required String groupId,

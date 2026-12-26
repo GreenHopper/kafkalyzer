@@ -15,6 +15,7 @@ import 'package:kafkalyzer/src/ui/shortcuts/app_shortcuts.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_comparison_controller.dart';
 import 'package:kafkalyzer/src/features/topic/topic_detail_view.dart';
 import 'package:kafkalyzer/src/features/topic/topic_utils.dart';
 import 'package:kafkalyzer/src/features/topic/utils/dlq_topic_detector.dart';
@@ -147,14 +148,16 @@ class _ExplorerViewState extends State<ExplorerView> {
               onToggleCollapsed: _toggleSidebar,
               onQuickJump: () => _showQuickJumpDialog(context),
             ),
-            if (_isSidebarCollapsed)
-              VerticalDivider(
-                width: 1,
-                color: Theme.of(
-                  context,
-                ).colorScheme.outlineVariant.withValues(alpha: 0.5),
-              ),
+            _isSidebarCollapsed
+                ? VerticalDivider(
+                    width: 1,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  )
+                : const SizedBox.shrink(),
             Expanded(
+              key: const Key('explorer_main_content'),
               child: _buildContent(
                 context,
                 l10n,
@@ -360,6 +363,7 @@ class _ExplorerViewState extends State<ExplorerView> {
     final viewControllers = topicController.viewControllers;
     final streamCtrl = viewControllers.stream(record.id);
     final analysisCtrl = viewControllers.analysis(record.id);
+    final comparisonCtrl = viewControllers.comparison(record.id);
 
     return InkWell(
       onTap: () => activeController.setActiveTabId(record.id),
@@ -382,7 +386,11 @@ class _ExplorerViewState extends State<ExplorerView> {
           ),
         ),
         child: ListenableBuilder(
-          listenable: Listenable.merge([streamCtrl, analysisCtrl]),
+          listenable: Listenable.merge([
+            streamCtrl,
+            analysisCtrl,
+            comparisonCtrl,
+          ]),
           builder: (context, _) => _buildTabItemContent(
             context,
             l10n,
@@ -390,6 +398,7 @@ class _ExplorerViewState extends State<ExplorerView> {
             record,
             streamCtrl,
             analysisCtrl,
+            comparisonCtrl,
             isSelected,
           ),
         ),
@@ -404,10 +413,14 @@ class _ExplorerViewState extends State<ExplorerView> {
     OpenTopicRecord record,
     MessageStreamController streamCtrl,
     TopicAnalysisController analysisCtrl,
+    TopicComparisonController comparisonCtrl,
     bool isSelected,
   ) {
     final title = _getTabTitle(activeController, record);
-    final isRunning = streamCtrl.isStreaming || analysisCtrl.isAnalyzing;
+    final isRunning =
+        streamCtrl.isStreaming ||
+        analysisCtrl.isAnalyzing ||
+        comparisonCtrl.isComparing;
 
     final clusterController = _maybeClusterController;
     final resolvedTabProfile = clusterController == null
@@ -503,6 +516,14 @@ class _ExplorerViewState extends State<ExplorerView> {
             analysisCtrl.progressRatio,
             analysisCtrl.startTime,
           ),
+        ] else if (comparisonCtrl.isComparing) ...[
+          const SizedBox(width: 8),
+          _buildTabProgressIndicator(
+            context,
+            l10n,
+            comparisonCtrl.progressRatio ?? 0,
+            comparisonCtrl.startTime,
+          ),
         ] else if (streamCtrl.messages.isNotEmpty) ...[
           const SizedBox(width: 8),
           _buildTabMessageCount(context, streamCtrl),
@@ -514,11 +535,7 @@ class _ExplorerViewState extends State<ExplorerView> {
           padding: const EdgeInsets.all(4),
           constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
           visualDensity: VisualDensity.compact,
-          onPressed: () => activeController.openTopic(
-            topic: record.topic,
-            profile: record.profile,
-            forceNew: true,
-          ),
+          onPressed: () => activeController.duplicateTopicTab(record.id),
         ),
         const SizedBox(width: 4),
         IconButton(

@@ -5,5 +5,7 @@ pub mod kafka_consumer;
 pub mod kafka_metadata;
 pub mod kafka_utils;
 pub mod local_schema_loader;
+mod partition_scan;
 pub mod schema_registry;
+pub mod topic_compare;
 pub mod topic_time_range;

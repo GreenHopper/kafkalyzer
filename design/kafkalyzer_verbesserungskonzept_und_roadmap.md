@@ -784,6 +784,20 @@ und sind deshalb knapper gefasst. Abhängigkeiten sind ausdrücklich genannt.
 
 ### Phase 3 — Geführte Diagnose
 
+#### 5.41 `topic-content-comparison` (L)
+
+- **Anlass:** Ein neuer Producer füllt ein neues Topic neben dem alten; der Inhalt muss gleich sein.
+- **Capabilities:** NEU `topic-content-comparison`, NEU `topic-comparison-export-import`; geändert `topic-search-tabs`.
+- **Anforderungen:**
+  - Zwei Topics (gleicher Cluster oder anderes Profil) SHALL je Key nach dekodiertem Inhalt verglichen werden, auch
+    JSON-Text gegen Avro.
+  - Zwei Tiefen: letzter Wert je Key, vollständige Reihenfolge je Key; optional auf ein Zeitfenster begrenzt.
+  - Ergebnisse SHALL als Datei gespeichert und ohne Cluster-Zugriff wieder geladen werden können.
+- **Schichten:** core (`topic_compare`) → `kafkalyzer-kafka` (`topic_compare`, `partition_scan`) → Bridge → Dart
+  (`features/topic`, Modus „Vergleich“ im Topic-Tab).
+- **Nicht-Ziele:** MCP-Tool, automatische Historie, Vergleich von Headern und Zeitstempeln, Position der ersten
+  Abweichung, Ignorieren von Duplikaten.
+
 #### 5.12 `poison-pill-compare` (M) — benötigt 5.8
 
 - **Capabilities:** MOD `consumer-lag-messages-view`.

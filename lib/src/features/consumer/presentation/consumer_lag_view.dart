@@ -81,10 +81,11 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
   final Set<String> _failedGroupIds = {};
   final Map<String, String> _groupErrors = {};
   final Map<String, List<TopicPartitionLag>> _cachedPartitionLags = {};
+  final Map<String, int> _groupIndexById = {};
   int _activeLagQueries = 0;
   static const int _lagChunkSize = 20;
-  final List<List<String>> _lagChunkQueue = [];
   final Set<String> _queuedGroupIds = {};
+  StreamSubscription<List<ConsumerGroupLag>>? _lagStreamSub;
   int _maxConcurrentLagQueries = 5;
   bool _isCycleRunning = false;
   int _fetchGeneration = 0;
@@ -208,11 +209,31 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
 
   @override
   void dispose() {
+    _cancelActiveLagStream();
     _navigation?.removeListener(_consumeNavigationRequest);
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     _refreshTimer?.cancel();
     super.dispose();
+  }
+
+  void _cancelActiveLagStream() {
+    final sub = _lagStreamSub;
+    _lagStreamSub = null;
+    if (sub != null) {
+      unawaited(sub.cancel());
+    }
+    _activeLagQueries = 0;
+    _queuedGroupIds.clear();
+    _loadingGroupIds.clear();
+  }
+
+  void _rebuildGroupIndex() {
+    _groupIndexById
+      ..clear()
+      ..addEntries(
+        _lags.asMap().entries.map((e) => MapEntry(e.value.groupId, e.key)),
+      );
   }
 
   void _consumeNavigationRequest() {
@@ -262,12 +283,8 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
       _filterText = _searchController.text;
     });
     final profile = _activeConnection.activeProfile;
-    if (profile != null) {
-      _enqueueUnloadedGroups(
-        _filteredLagsFor(_lags),
-        profile,
-        _fetchGeneration,
-      );
+    if (profile != null && !_isCycleRunning) {
+      _streamUnloadedGroups(_filteredLagsFor(_lags), profile, _fetchGeneration);
     }
   }
 
@@ -290,6 +307,7 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
     final activeController = _activeConnection;
     final generation = ++_fetchGeneration;
     _isCycleRunning = true;
+    _cancelActiveLagStream();
 
     setState(() {
       _isLoading = true;
@@ -310,14 +328,14 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         directory.record(profile.name, lags.map((l) => l.groupId));
       }
       setState(() {
-        _lags = lags;
+        _lags = List<ConsumerGroupLag>.of(lags);
+        _rebuildGroupIndex();
         _lastFetchDuration = stopwatch.elapsed;
         _isLoading = false;
         _loadingGroupIds.clear();
         _loadedGroupIds.clear();
         _failedGroupIds.clear();
         _groupErrors.clear();
-        _lagChunkQueue.clear();
         _queuedGroupIds.clear();
         _partitionDeltas.clear();
         _activeLagQueries = 0;
@@ -327,7 +345,17 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         _pendingRevealGroupId = null;
         _revealGroup(pending);
       }
-      _enqueueUnloadedGroups(_filteredLagsFor(lags), profile, generation);
+      final started = _streamUnloadedGroups(
+        _filteredLagsFor(lags),
+        profile,
+        generation,
+        ownsCycle: true,
+      );
+      if (!started && generation == _fetchGeneration) {
+        setState(() {
+          _isCycleRunning = false;
+        });
+      }
     } catch (e) {
       stopwatch.stop();
       if (!mounted ||
@@ -338,11 +366,8 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
       setState(() {
         _errorMessage = e.toString();
         _isLoading = false;
-      });
-    } finally {
-      if (generation == _fetchGeneration) {
         _isCycleRunning = false;
-      }
+      });
     }
   }
 
@@ -363,12 +388,16 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
     return totalDelta;
   }
 
-  void _enqueueUnloadedGroups(
+  bool _streamUnloadedGroups(
     List<ConsumerGroupLag> groups,
     ClusterProfile profile,
-    int generation,
-  ) {
-    if (!mounted || generation != _fetchGeneration) return;
+    int generation, {
+    bool ownsCycle = false,
+  }) {
+    if (!mounted || generation != _fetchGeneration) return false;
+    final activeController = _activeConnection;
+    if (activeController.activeProfile != profile) return false;
+
     final toLoad = <String>[];
     for (final g in groups) {
       if (_loadingGroupIds.contains(g.groupId) ||
@@ -378,49 +407,163 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         continue;
       }
       toLoad.add(g.groupId);
-      _queuedGroupIds.add(g.groupId);
+    }
+    if (toLoad.isEmpty) {
+      return false;
     }
 
-    for (var i = 0; i < toLoad.length; i += _lagChunkSize) {
-      final end = (i + _lagChunkSize).clamp(0, toLoad.length);
-      _lagChunkQueue.add(toLoad.sublist(i, end));
-    }
-    _pumpLagChunks(profile, generation);
-  }
+    _cancelActiveLagStream();
+    final concurrency = _maxConcurrentLagQueries.clamp(1, 16);
+    final pendingIds = Set<String>.from(toLoad);
 
-  void _pumpLagChunks(ClusterProfile profile, int generation) {
-    if (!mounted || generation != _fetchGeneration) return;
-    final activeController = _activeConnection;
-    if (activeController.activeProfile != profile) return;
-
-    while (_lagChunkQueue.isNotEmpty &&
-        _activeLagQueries < _maxConcurrentLagQueries) {
-      final chunk = _lagChunkQueue.removeAt(0);
-      for (final id in chunk) {
-        _queuedGroupIds.remove(id);
-      }
-      _runLagChunk(chunk, profile, generation);
-    }
-  }
-
-  Future<void> _runLagChunk(
-    List<String> groupIds,
-    ClusterProfile profile,
-    int generation,
-  ) async {
-    if (!mounted || generation != _fetchGeneration) return;
-    final activeController = _activeConnection;
-    if (activeController.activeProfile != profile) return;
-
-    _activeLagQueries++;
     setState(() {
-      _loadingGroupIds.addAll(groupIds);
+      if (ownsCycle) {
+        _isCycleRunning = true;
+      }
+      _loadingGroupIds.addAll(toLoad);
+      _queuedGroupIds.addAll(toLoad);
+      _activeLagQueries = toLoad.length.clamp(1, concurrency);
     });
 
+    final stream = _kafkaMetadata.streamConsumerGroupLags(
+      profile: profile,
+      groupIds: toLoad,
+      maxConcurrency: concurrency,
+      chunkSize: _lagChunkSize,
+    );
+
+    _lagStreamSub = stream.listen(
+      (updatedGroups) {
+        if (!mounted ||
+            generation != _fetchGeneration ||
+            activeController.activeProfile != profile) {
+          return;
+        }
+        setState(() {
+          _applyLagBatch(updatedGroups, pendingIds, concurrency);
+        });
+      },
+      onError: (Object e) {
+        if (!mounted ||
+            generation != _fetchGeneration ||
+            activeController.activeProfile != profile) {
+          return;
+        }
+        setState(() {
+          for (final groupId in pendingIds) {
+            _loadingGroupIds.remove(groupId);
+            _queuedGroupIds.remove(groupId);
+            _failedGroupIds.add(groupId);
+            _groupErrors[groupId] = e.toString();
+          }
+          pendingIds.clear();
+          _activeLagQueries = 0;
+          _lagStreamSub = null;
+          if (ownsCycle) {
+            _isCycleRunning = false;
+          }
+        });
+      },
+      onDone: () {
+        if (!mounted ||
+            generation != _fetchGeneration ||
+            activeController.activeProfile != profile) {
+          return;
+        }
+        setState(() {
+          for (final groupId in pendingIds) {
+            _loadingGroupIds.remove(groupId);
+            _queuedGroupIds.remove(groupId);
+          }
+          pendingIds.clear();
+          _activeLagQueries = 0;
+          _lagStreamSub = null;
+          if (ownsCycle) {
+            _isCycleRunning = false;
+          }
+        });
+      },
+      cancelOnError: true,
+    );
+    return true;
+  }
+
+  void _applyLagBatch(
+    List<ConsumerGroupLag> updatedGroups,
+    Set<String> pendingIds,
+    int concurrency,
+  ) {
+    for (final updatedGroup in updatedGroups) {
+      final groupId = updatedGroup.groupId;
+      _loadingGroupIds.remove(groupId);
+      _queuedGroupIds.remove(groupId);
+      pendingIds.remove(groupId);
+      final idx = _groupIndexById[groupId];
+      if (idx != null && idx < _lags.length) {
+        _lags[idx] = updatedGroup;
+      }
+
+      if (updatedGroup.lagError != null && updatedGroup.lagError!.isNotEmpty) {
+        _failedGroupIds.add(groupId);
+        _loadedGroupIds.remove(groupId);
+        _groupErrors[groupId] = updatedGroup.lagError!;
+        continue;
+      }
+
+      _failedGroupIds.remove(groupId);
+      _groupErrors.remove(groupId);
+      _loadedGroupIds.add(groupId);
+      _cachedPartitionLags[groupId] = updatedGroup.partitionLags;
+
+      final summary = summarizeGroupLag(updatedGroup);
+      if (summary.totalLag != null) {
+        final delta = _calculateLagDelta(groupId, updatedGroup.partitionLags);
+        if (delta != null) {
+          _groupDeltas[groupId] = delta;
+        }
+
+        final oldLags = _previousLags[groupId];
+        final groupPartitionDeltas = <String, int>{};
+        for (final lag in updatedGroup.partitionLags) {
+          if (lag.status != PartitionLagStatus.known) continue;
+          final key = "${lag.topic}-${lag.partition}";
+          final oldLag = oldLags?[key];
+          if (oldLag != null) {
+            groupPartitionDeltas[key] = lag.lag.toInt() - oldLag;
+          }
+        }
+        if (oldLags != null) {
+          _partitionDeltas[groupId] = groupPartitionDeltas;
+        }
+
+        final newLagsMap = <String, int>{};
+        for (final lag in updatedGroup.partitionLags) {
+          if (lag.status != PartitionLagStatus.known) continue;
+          newLagsMap["${lag.topic}-${lag.partition}"] = lag.lag.toInt();
+        }
+        _previousLags[groupId] = newLagsMap;
+        _appendLagReading(groupId, newLagsMap, summary.totalLag!);
+      }
+    }
+    _activeLagQueries = pendingIds.isEmpty
+        ? 0
+        : pendingIds.length.clamp(1, concurrency);
+  }
+
+  Future<void> _retryGroup(String groupId, ClusterProfile profile) async {
+    final generation = _fetchGeneration;
+    final activeController = _activeConnection;
+    setState(() {
+      _failedGroupIds.remove(groupId);
+      _groupErrors.remove(groupId);
+      _loadedGroupIds.remove(groupId);
+      _loadingGroupIds.add(groupId);
+      _activeLagQueries = (_activeLagQueries + 1).clamp(1, 16);
+    });
     try {
       final updatedGroups = await _kafkaMetadata.fetchConsumerGroupLags(
         profile: profile,
-        groupIds: groupIds,
+        groupIds: [groupId],
       );
       if (!mounted ||
           generation != _fetchGeneration ||
@@ -428,60 +571,7 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         return;
       }
       setState(() {
-        for (final updatedGroup in updatedGroups) {
-          final groupId = updatedGroup.groupId;
-          _loadingGroupIds.remove(groupId);
-          final idx = _lags.indexWhere((g) => g.groupId == groupId);
-          if (idx != -1) {
-            _lags[idx] = updatedGroup;
-          }
-
-          if (updatedGroup.lagError != null &&
-              updatedGroup.lagError!.isNotEmpty) {
-            _failedGroupIds.add(groupId);
-            _loadedGroupIds.remove(groupId);
-            _groupErrors[groupId] = updatedGroup.lagError!;
-            continue;
-          }
-
-          _failedGroupIds.remove(groupId);
-          _groupErrors.remove(groupId);
-          _loadedGroupIds.add(groupId);
-          _cachedPartitionLags[groupId] = updatedGroup.partitionLags;
-
-          final summary = summarizeGroupLag(updatedGroup);
-          if (summary.totalLag != null) {
-            final delta = _calculateLagDelta(
-              groupId,
-              updatedGroup.partitionLags,
-            );
-            if (delta != null) {
-              _groupDeltas[groupId] = delta;
-            }
-
-            final oldLags = _previousLags[groupId];
-            final groupPartitionDeltas = <String, int>{};
-            for (final lag in updatedGroup.partitionLags) {
-              if (lag.status != PartitionLagStatus.known) continue;
-              final key = "${lag.topic}-${lag.partition}";
-              final oldLag = oldLags?[key];
-              if (oldLag != null) {
-                groupPartitionDeltas[key] = lag.lag.toInt() - oldLag;
-              }
-            }
-            if (oldLags != null) {
-              _partitionDeltas[groupId] = groupPartitionDeltas;
-            }
-
-            final newLagsMap = <String, int>{};
-            for (final lag in updatedGroup.partitionLags) {
-              if (lag.status != PartitionLagStatus.known) continue;
-              newLagsMap["${lag.topic}-${lag.partition}"] = lag.lag.toInt();
-            }
-            _previousLags[groupId] = newLagsMap;
-            _appendLagReading(groupId, newLagsMap, summary.totalLag!);
-          }
-        }
+        _applyLagBatch(updatedGroups, <String>{groupId}, 1);
       });
     } catch (e) {
       if (!mounted ||
@@ -490,27 +580,12 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         return;
       }
       setState(() {
-        for (final groupId in groupIds) {
-          _loadingGroupIds.remove(groupId);
-          _failedGroupIds.add(groupId);
-          _groupErrors[groupId] = e.toString();
-        }
+        _loadingGroupIds.remove(groupId);
+        _failedGroupIds.add(groupId);
+        _groupErrors[groupId] = e.toString();
+        _activeLagQueries = (_activeLagQueries - 1).clamp(0, 16);
       });
-    } finally {
-      if (generation == _fetchGeneration) {
-        _activeLagQueries = (_activeLagQueries - 1).clamp(0, 999);
-        _pumpLagChunks(profile, generation);
-      }
     }
-  }
-
-  void _retryGroup(String groupId, ClusterProfile profile) {
-    setState(() {
-      _failedGroupIds.remove(groupId);
-      _groupErrors.remove(groupId);
-      _loadedGroupIds.remove(groupId);
-    });
-    _runLagChunk([groupId], profile, _fetchGeneration);
   }
 
   void _updateRefreshInterval(int seconds, ClusterProfile? profile) {
@@ -591,10 +666,7 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         )
         .length;
     final activeQueries = _activeLagQueries;
-    final queuedQueries = _lagChunkQueue.fold<int>(
-      0,
-      (sum, chunk) => sum + chunk.length,
-    );
+    final queuedQueries = _queuedGroupIds.length;
 
     final totalDelta = filteredLags.fold<int>(
       0,
@@ -720,9 +792,10 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
       _lastProfile = activeProfile;
       _fetchGeneration++;
       _isCycleRunning = false;
+      _cancelActiveLagStream();
       _lags = [];
+      _groupIndexById.clear();
       _cachedPartitionLags.clear();
-      _lagChunkQueue.clear();
       _queuedGroupIds.clear();
       _loadingGroupIds.clear();
       _loadedGroupIds.clear();
@@ -813,8 +886,8 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
                 setState(() {
                   _statusFilter = val;
                 });
-                if (activeProfile != null) {
-                  _enqueueUnloadedGroups(
+                if (activeProfile != null && !_isCycleRunning) {
+                  _streamUnloadedGroups(
                     _filteredLagsFor(_lags),
                     activeProfile,
                     _fetchGeneration,
@@ -988,15 +1061,17 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
         const Spacer(),
         IconButton(
           key: const Key('consumer_lag_refresh_button'),
-          icon: _isLoading
+          icon: _isCycleRunning
               ? const SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.refresh),
-          tooltip: _isLoading ? l10n.lagRefreshInProgress : l10n.lagRetryAction,
-          onPressed: (profile == null || _isLoading)
+          tooltip: _isCycleRunning
+              ? l10n.lagRefreshInProgress
+              : l10n.lagRetryAction,
+          onPressed: (profile == null || _isCycleRunning)
               ? null
               : () => _fetchLags(profile),
         ),
@@ -1230,11 +1305,25 @@ class _ConsumerLagViewState extends State<ConsumerLagView> {
                       ),
                       Expanded(
                         flex: 2,
-                        child: Text(_formatNum(group.membersCount)),
+                        child: Text(
+                          !isLoaded &&
+                                  group.membersCount == 0 &&
+                                  group.topicsCount == 0 &&
+                                  group.members.isEmpty
+                              ? '-'
+                              : _formatNum(group.membersCount),
+                        ),
                       ),
                       Expanded(
                         flex: 2,
-                        child: Text(_formatNum(group.topicsCount)),
+                        child: Text(
+                          !isLoaded &&
+                                  group.membersCount == 0 &&
+                                  group.topicsCount == 0 &&
+                                  group.members.isEmpty
+                              ? '-'
+                              : _formatNum(group.topicsCount),
+                        ),
                       ),
                       Expanded(
                         flex: 2,

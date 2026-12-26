@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,7 +145,18 @@ class _MainLayoutState extends State<MainLayout> {
     }
   }
 
+  /// A layout error is reported while the frame is still being drawn, when no
+  /// widget may be rebuilt.
   void _onErrorNoticeChanged() {
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      scheduler.addPostFrameCallback((_) => _showErrorNotice());
+    } else {
+      _showErrorNotice();
+    }
+  }
+
+  void _showErrorNotice() {
     if (!mounted || !getIt.isRegistered<ErrorReporter>()) return;
     final reporter = getIt<ErrorReporter>();
     final record = reporter.pendingNotice.value;

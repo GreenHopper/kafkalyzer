@@ -216,4 +216,75 @@ void main() {
     );
     expect(button.onPressed, isNull);
   });
+
+  testWidgets(
+    'FieldValueExplorer renders multi-value array field Top 10 and supports rescan filter',
+    (tester) async {
+      FieldValueFilter? rescanFilter;
+
+      // Multi-value array field where per-message percentages each lie in 0-100%
+      // while summing above 100% (100.0% + 66.7% = 166.7%).
+      const fieldFrequencies = [
+        FieldOccurrence(
+          fieldName: 'milestonesDetails.invalidityCodes',
+          count: 300,
+          percentage: 60.0,
+          topValues: [
+            FieldValueOccurrence(
+              value: 'MISSING_LOADING_DATE',
+              count: 300,
+              percentage: 100.0,
+              truncated: false,
+            ),
+            FieldValueOccurrence(
+              value: 'MISSING_ADDRESS_GPS_COORDINATE',
+              count: 200,
+              percentage: 66.7,
+              truncated: false,
+            ),
+          ],
+          valuesCapped: false,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: FieldValueExplorer(
+              fieldFrequencies: fieldFrequencies,
+              totalMessages: 500,
+              onRescanWithFilter: (f) => rescanFilter = f,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Top 10 Values for milestonesDetails.invalidityCodes'),
+        findsOneWidget,
+      );
+      expect(find.text('MISSING_LOADING_DATE'), findsOneWidget);
+      expect(find.text('MISSING_ADDRESS_GPS_COORDINATE'), findsOneWidget);
+      expect(find.text('300 (100.0%)'), findsOneWidget);
+      expect(find.text('200 (66.7%)'), findsOneWidget);
+
+      // Open drill-down for the second array element value
+      await tester.tap(find.byIcon(Icons.info_outline).at(1));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FieldValueDrillDownDialog), findsOneWidget);
+      expect(find.text('Share of field occurrences: 66.70%'), findsOneWidget);
+      expect(find.text('Share of all messages: 40.00%'), findsOneWidget);
+
+      await tester.tap(find.text('Re-scan with this filter'));
+      await tester.pumpAndSettle();
+
+      expect(rescanFilter, isNotNull);
+      expect(rescanFilter!.fieldPath, 'milestonesDetails.invalidityCodes');
+      expect(rescanFilter!.value, 'MISSING_ADDRESS_GPS_COORDINATE');
+    },
+  );
 }

@@ -3,7 +3,8 @@ use anyhow::Result;
 use kafkalyzer_core::connection_diagnostics::CapturedLine;
 use kafkalyzer_core::consumer_group_protocol::{parse_assignment, parse_subscription};
 use kafkalyzer_core::consumer_lag::{
-    calculate_lag as core_calculate_lag, classify_partition, unassigned_partitions,
+    calculate_lag as core_calculate_lag, chunk_watermark_targets, classify_partition,
+    unassigned_partitions, LIST_OFFSETS_CHUNK_SIZE,
 };
 use kafkalyzer_core::kafka_types::{
     ClusterProfile, ConsumerGroupLag, ConsumerGroupMember, PartitionLagStatus, TopicPartitionLag,
@@ -27,7 +28,7 @@ use rdkafka::types::{RDKafkaErrorCode, RDKafkaRespErr};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::ffi::{CStr, CString};
 use std::ptr;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::runtime::Runtime;
@@ -1000,6 +1001,334 @@ impl Drop for EventGuard {
     }
 }
 
+struct TopicPartitionListGuard(*mut rdkafka_sys::rd_kafka_topic_partition_list_t);
+impl Drop for TopicPartitionListGuard {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { rdkafka_sys::rd_kafka_topic_partition_list_destroy(self.0) };
+        }
+    }
+}
+
+pub const CONSUMER_LAG_CANCELLED_MSG: &str = "Operation cancelled";
+const ADMIN_POLL_SLICE: Duration = Duration::from_millis(100);
+pub const DEFAULT_LAG_CHUNK_SIZE: usize = 20;
+const DEFAULT_LAG_CONCURRENCY: usize = 8;
+const MAX_LAG_CONCURRENCY: usize = 16;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum AdminPollError {
+    Cancelled,
+    Message(String),
+}
+
+fn new_admin_options(
+    rk: *mut rdkafka_sys::rd_kafka_t,
+    op: rdkafka_sys::rd_kafka_admin_op_t,
+    timeout: Duration,
+) -> std::result::Result<AdminOptionsGuard, String> {
+    let timeout_ms = timeout.as_millis().min(i32::MAX as u128) as i32;
+    unsafe {
+        let options = AdminOptionsGuard(rdkafka_sys::rd_kafka_AdminOptions_new(rk, op));
+        if options.0.is_null() {
+            return Err("Failed to allocate AdminOptions".to_string());
+        }
+        let mut err_buf = [0 as std::os::raw::c_char; 512];
+        let opt_err = rdkafka_sys::rd_kafka_AdminOptions_set_request_timeout(
+            options.0,
+            timeout_ms,
+            err_buf.as_mut_ptr(),
+            err_buf.len(),
+        );
+        if opt_err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
+            let msg = CStr::from_ptr(err_buf.as_ptr())
+                .to_string_lossy()
+                .into_owned();
+            return Err(if msg.is_empty() {
+                format!("AdminOptions error: {opt_err:?}")
+            } else {
+                msg
+            });
+        }
+        Ok(options)
+    }
+}
+
+unsafe fn poll_admin_event(
+    queue: *mut rdkafka_sys::rd_kafka_queue_t,
+    expected_type: i32,
+    timeout: Duration,
+    cancel: &AtomicBool,
+    timeout_label: &str,
+) -> std::result::Result<EventGuard, AdminPollError> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(AdminPollError::Cancelled);
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(AdminPollError::Message(format!(
+                "Timed out {timeout_label}"
+            )));
+        }
+        let slice_ms = remaining
+            .min(ADMIN_POLL_SLICE)
+            .as_millis()
+            .clamp(1, i32::MAX as u128) as i32;
+        let ev = rdkafka_sys::rd_kafka_queue_poll(queue, slice_ms);
+        if ev.is_null() {
+            continue;
+        }
+        if rdkafka_sys::rd_kafka_event_type(ev) == expected_type {
+            return Ok(EventGuard(ev));
+        }
+        rdkafka_sys::rd_kafka_event_destroy(ev);
+    }
+}
+
+/// Lists all consumer groups in the cluster using librdkafka's lightweight,
+/// read-only `rd_kafka_ListConsumerGroups` Admin API (no member describe).
+fn list_consumer_groups_admin(
+    admin: &AdminClient<DefaultClientContext>,
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> Result<Vec<ConsumerGroupLag>> {
+    if cancel.load(Ordering::Relaxed) {
+        anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+    }
+    let rk = admin.inner().native_ptr();
+    unsafe {
+        let queue = QueueGuard(rdkafka_sys::rd_kafka_queue_new(rk));
+        if queue.0.is_null() {
+            anyhow::bail!("Failed to create librdkafka queue");
+        }
+        let options = new_admin_options(
+            rk,
+            rdkafka_sys::rd_kafka_admin_op_t::RD_KAFKA_ADMIN_OP_LISTCONSUMERGROUPS,
+            timeout,
+        )
+        .map_err(anyhow::Error::msg)?;
+
+        rdkafka_sys::rd_kafka_ListConsumerGroups(rk, options.0, queue.0);
+
+        let rkev = match poll_admin_event(
+            queue.0,
+            rdkafka_sys::RD_KAFKA_EVENT_LISTCONSUMERGROUPS_RESULT,
+            timeout,
+            cancel,
+            "listing consumer groups",
+        ) {
+            Ok(ev) => ev,
+            Err(AdminPollError::Cancelled) => anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}"),
+            Err(AdminPollError::Message(msg)) => anyhow::bail!("{msg}"),
+        };
+
+        let ev_err = rdkafka_sys::rd_kafka_event_error(rkev.0);
+        if ev_err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
+            let msg = CStr::from_ptr(rdkafka_sys::rd_kafka_event_error_string(rkev.0))
+                .to_string_lossy()
+                .into_owned();
+            anyhow::bail!("{msg}");
+        }
+
+        let res = rdkafka_sys::rd_kafka_event_ListConsumerGroups_result(rkev.0);
+        if res.is_null() {
+            anyhow::bail!("Missing ListConsumerGroups result");
+        }
+
+        let mut err_cnt: usize = 0;
+        let errors = rdkafka_sys::rd_kafka_ListConsumerGroups_result_errors(res, &mut err_cnt);
+        if err_cnt > 0 && !errors.is_null() {
+            let mut msgs = Vec::with_capacity(err_cnt);
+            for i in 0..err_cnt {
+                let err_ptr = *errors.add(i);
+                if !err_ptr.is_null() {
+                    let s = CStr::from_ptr(rdkafka_sys::rd_kafka_error_string(err_ptr))
+                        .to_string_lossy()
+                        .into_owned();
+                    msgs.push(s);
+                }
+            }
+            anyhow::bail!("Failed to list consumer groups: {}", msgs.join("; "));
+        }
+
+        let mut valid_cnt: usize = 0;
+        let valid = rdkafka_sys::rd_kafka_ListConsumerGroups_result_valid(res, &mut valid_cnt);
+        let mut results = Vec::with_capacity(valid_cnt);
+        if !valid.is_null() {
+            for i in 0..valid_cnt {
+                let item = *valid.add(i);
+                if item.is_null() {
+                    continue;
+                }
+                let gid_ptr = rdkafka_sys::rd_kafka_ConsumerGroupListing_group_id(item);
+                let group_id = if gid_ptr.is_null() {
+                    String::new()
+                } else {
+                    CStr::from_ptr(gid_ptr).to_string_lossy().into_owned()
+                };
+                let state_code = rdkafka_sys::rd_kafka_ConsumerGroupListing_state(item);
+                let state_ptr = rdkafka_sys::rd_kafka_consumer_group_state_name(state_code);
+                let state = if state_ptr.is_null() {
+                    "Unknown".to_string()
+                } else {
+                    CStr::from_ptr(state_ptr).to_string_lossy().into_owned()
+                };
+                results.push(ConsumerGroupLag {
+                    group_id,
+                    state,
+                    protocol_type: "consumer".to_string(),
+                    partition_lags: Vec::new(),
+                    members_count: 0,
+                    topics_count: 0,
+                    members: Vec::new(),
+                    unassigned_partitions: Vec::new(),
+                    lag_error: None,
+                    ownership_known: false,
+                });
+            }
+        }
+        Ok(results)
+    }
+}
+
+/// Lists log-end offsets for a batch of `(topic, partition)` pairs using one
+/// read-only `rd_kafka_ListOffsets` (`RD_KAFKA_OFFSET_SPEC_LATEST`) Admin call.
+fn list_latest_offsets_chunk(
+    admin: &AdminClient<DefaultClientContext>,
+    targets: &[(String, i32)],
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> std::result::Result<HashMap<(String, i32), std::result::Result<i64, String>>, AdminPollError> {
+    if targets.is_empty() {
+        return Ok(HashMap::new());
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return Err(AdminPollError::Cancelled);
+    }
+
+    let rk = admin.inner().native_ptr();
+    unsafe {
+        let queue = QueueGuard(rdkafka_sys::rd_kafka_queue_new(rk));
+        if queue.0.is_null() {
+            return Err(AdminPollError::Message(
+                "Failed to create librdkafka queue".to_string(),
+            ));
+        }
+
+        let tpl = TopicPartitionListGuard(rdkafka_sys::rd_kafka_topic_partition_list_new(
+            targets.len().min(i32::MAX as usize) as i32,
+        ));
+        if tpl.0.is_null() {
+            return Err(AdminPollError::Message(
+                "Failed to allocate topic partition list".to_string(),
+            ));
+        }
+
+        let mut results: HashMap<(String, i32), std::result::Result<i64, String>> =
+            HashMap::with_capacity(targets.len());
+        let mut valid_count = 0usize;
+        for (topic, partition) in targets {
+            match CString::new(topic.as_str()) {
+                Ok(c_topic) => {
+                    let elem = rdkafka_sys::rd_kafka_topic_partition_list_add(
+                        tpl.0,
+                        c_topic.as_ptr(),
+                        *partition,
+                    );
+                    if !elem.is_null() {
+                        (*elem).offset =
+                            rdkafka_sys::rd_kafka_OffsetSpec_t::RD_KAFKA_OFFSET_SPEC_LATEST as i64;
+                        valid_count += 1;
+                    }
+                }
+                Err(_) => {
+                    results.insert(
+                        (topic.clone(), *partition),
+                        Err("Log end offset unreadable: invalid topic name".to_string()),
+                    );
+                }
+            }
+        }
+        if valid_count == 0 {
+            return Ok(results);
+        }
+
+        let options = new_admin_options(
+            rk,
+            rdkafka_sys::rd_kafka_admin_op_t::RD_KAFKA_ADMIN_OP_LISTOFFSETS,
+            timeout,
+        )
+        .map_err(AdminPollError::Message)?;
+
+        rdkafka_sys::rd_kafka_ListOffsets(rk, tpl.0, options.0, queue.0);
+
+        let rkev = poll_admin_event(
+            queue.0,
+            rdkafka_sys::RD_KAFKA_EVENT_LISTOFFSETS_RESULT,
+            timeout,
+            cancel,
+            "listing latest offsets",
+        )?;
+
+        let ev_err = rdkafka_sys::rd_kafka_event_error(rkev.0);
+        if ev_err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
+            let msg = CStr::from_ptr(rdkafka_sys::rd_kafka_event_error_string(rkev.0))
+                .to_string_lossy()
+                .into_owned();
+            return Err(AdminPollError::Message(format!(
+                "Log end offset unreadable: {msg}"
+            )));
+        }
+
+        let res = rdkafka_sys::rd_kafka_event_ListOffsets_result(rkev.0);
+        if res.is_null() {
+            return Err(AdminPollError::Message(
+                "Missing ListOffsets result".to_string(),
+            ));
+        }
+
+        let mut cnt: usize = 0;
+        let infos = rdkafka_sys::rd_kafka_ListOffsets_result_infos(res, &mut cnt);
+        if !infos.is_null() {
+            for i in 0..cnt {
+                let info = *infos.add(i);
+                if info.is_null() {
+                    continue;
+                }
+                let tp = rdkafka_sys::rd_kafka_ListOffsetsResultInfo_topic_partition(info);
+                if tp.is_null() || (*tp).topic.is_null() {
+                    continue;
+                }
+                let topic = CStr::from_ptr((*tp).topic).to_string_lossy().into_owned();
+                let partition = (*tp).partition;
+                if (*tp).err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
+                    let err_ptr = rdkafka_sys::rd_kafka_err2str((*tp).err);
+                    let err_msg = if err_ptr.is_null() {
+                        format!("{:?}", (*tp).err)
+                    } else {
+                        CStr::from_ptr(err_ptr).to_string_lossy().into_owned()
+                    };
+                    results.insert(
+                        (topic, partition),
+                        Err(format!("Log end offset unreadable: {err_msg}")),
+                    );
+                } else {
+                    results.insert((topic, partition), Ok((*tp).offset));
+                }
+            }
+        }
+
+        for target in targets {
+            results
+                .entry(target.clone())
+                .or_insert_with(|| Err("Log end offset unavailable".to_string()));
+        }
+        Ok(results)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct RawCommittedEntry {
     topic: String,
@@ -1023,20 +1352,27 @@ fn map_raw_committed_entries(entries: Vec<RawCommittedEntry>) -> CommittedOffset
 }
 
 /// Lists all committed offsets for `group_id` using librdkafka's read-only
-/// `rd_kafka_ListConsumerGroupOffsets` admin call (`partitions = NULL`).
-fn list_consumer_group_offsets(
+/// `rd_kafka_ListConsumerGroupOffsets` admin call (`partitions = NULL`),
+/// honoring cooperative cancellation.
+fn list_consumer_group_offsets_cancellable(
     admin: &AdminClient<DefaultClientContext>,
     group_id: &str,
     timeout: Duration,
-) -> std::result::Result<CommittedOffsetMap, String> {
-    let c_group = CString::new(group_id).map_err(|_| "Invalid group id".to_string())?;
+    cancel: &AtomicBool,
+) -> std::result::Result<CommittedOffsetMap, AdminPollError> {
+    if cancel.load(Ordering::Relaxed) {
+        return Err(AdminPollError::Cancelled);
+    }
+    let c_group =
+        CString::new(group_id).map_err(|_| AdminPollError::Message("Invalid group id".into()))?;
     let rk = admin.inner().native_ptr();
-    let timeout_ms = timeout.as_millis().min(i32::MAX as u128) as i32;
 
     unsafe {
         let queue = QueueGuard(rdkafka_sys::rd_kafka_queue_new(rk));
         if queue.0.is_null() {
-            return Err("Failed to create librdkafka queue".to_string());
+            return Err(AdminPollError::Message(
+                "Failed to create librdkafka queue".to_string(),
+            ));
         }
 
         let req = ListGroupOffsetsReqGuard(rdkafka_sys::rd_kafka_ListConsumerGroupOffsets_new(
@@ -1044,64 +1380,42 @@ fn list_consumer_group_offsets(
             ptr::null(),
         ));
         if req.0.is_null() {
-            return Err("Failed to allocate ListConsumerGroupOffsets request".to_string());
+            return Err(AdminPollError::Message(
+                "Failed to allocate ListConsumerGroupOffsets request".to_string(),
+            ));
         }
 
-        let options = AdminOptionsGuard(rdkafka_sys::rd_kafka_AdminOptions_new(
+        let options = new_admin_options(
             rk,
             rdkafka_sys::rd_kafka_admin_op_t::RD_KAFKA_ADMIN_OP_LISTCONSUMERGROUPOFFSETS,
-        ));
-        if options.0.is_null() {
-            return Err("Failed to allocate AdminOptions".to_string());
-        }
-
-        let mut err_buf = [0 as std::os::raw::c_char; 512];
-        let opt_err = rdkafka_sys::rd_kafka_AdminOptions_set_request_timeout(
-            options.0,
-            timeout_ms,
-            err_buf.as_mut_ptr(),
-            err_buf.len(),
-        );
-        if opt_err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
-            let msg = CStr::from_ptr(err_buf.as_ptr())
-                .to_string_lossy()
-                .into_owned();
-            return Err(if msg.is_empty() {
-                format!("AdminOptions error: {opt_err:?}")
-            } else {
-                msg
-            });
-        }
+            timeout,
+        )
+        .map_err(AdminPollError::Message)?;
 
         let mut req_ptr = req.0;
         rdkafka_sys::rd_kafka_ListConsumerGroupOffsets(rk, &mut req_ptr, 1, options.0, queue.0);
 
-        let rkev = loop {
-            let ev = rdkafka_sys::rd_kafka_queue_poll(queue.0, timeout_ms);
-            if ev.is_null() {
-                return Err(format!(
-                    "Timed out listing committed offsets for group '{group_id}'"
-                ));
-            }
-            if rdkafka_sys::rd_kafka_event_type(ev)
-                == rdkafka_sys::RD_KAFKA_EVENT_LISTCONSUMERGROUPOFFSETS_RESULT
-            {
-                break EventGuard(ev);
-            }
-            rdkafka_sys::rd_kafka_event_destroy(ev);
-        };
+        let rkev = poll_admin_event(
+            queue.0,
+            rdkafka_sys::RD_KAFKA_EVENT_LISTCONSUMERGROUPOFFSETS_RESULT,
+            timeout,
+            cancel,
+            &format!("listing committed offsets for group '{group_id}'"),
+        )?;
 
         let ev_err = rdkafka_sys::rd_kafka_event_error(rkev.0);
         if ev_err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
             let msg = CStr::from_ptr(rdkafka_sys::rd_kafka_event_error_string(rkev.0))
                 .to_string_lossy()
                 .into_owned();
-            return Err(msg);
+            return Err(AdminPollError::Message(msg));
         }
 
         let res = rdkafka_sys::rd_kafka_event_ListConsumerGroupOffsets_result(rkev.0);
         if res.is_null() {
-            return Err("Missing ListConsumerGroupOffsets result".to_string());
+            return Err(AdminPollError::Message(
+                "Missing ListConsumerGroupOffsets result".to_string(),
+            ));
         }
 
         let mut cnt: usize = 0;
@@ -1116,7 +1430,7 @@ fn list_consumer_group_offsets(
             let msg = CStr::from_ptr(rdkafka_sys::rd_kafka_error_string(g_err))
                 .to_string_lossy()
                 .into_owned();
-            return Err(msg);
+            return Err(AdminPollError::Message(msg));
         }
 
         let tpl = rdkafka_sys::rd_kafka_group_result_partitions(g);
@@ -1155,8 +1469,21 @@ fn list_consumer_group_offsets(
     }
 }
 
-fn fetch_topic_partitions_cached(
-    consumer: &BaseConsumer,
+#[cfg(test)]
+fn list_consumer_group_offsets(
+    admin: &AdminClient<DefaultClientContext>,
+    group_id: &str,
+    timeout: Duration,
+) -> std::result::Result<CommittedOffsetMap, String> {
+    list_consumer_group_offsets_cancellable(admin, group_id, timeout, &AtomicBool::new(false))
+        .map_err(|e| match e {
+            AdminPollError::Cancelled => CONSUMER_LAG_CANCELLED_MSG.to_string(),
+            AdminPollError::Message(m) => m,
+        })
+}
+
+fn fetch_topic_partitions_from_admin(
+    admin: &AdminClient<DefaultClientContext>,
     topic_name: &str,
     timeout: Duration,
     cache: &mut HashMap<String, std::result::Result<Vec<i32>, String>>,
@@ -1165,7 +1492,7 @@ fn fetch_topic_partitions_cached(
         return cached.clone();
     }
 
-    let result = match consumer.fetch_metadata(Some(topic_name), timeout) {
+    let result = match admin.inner().fetch_metadata(Some(topic_name), timeout) {
         Ok(md) => {
             if let Some(topic_meta) = md.topics().iter().find(|t| t.name() == topic_name) {
                 if let Some(err) = topic_meta.error() {
@@ -1187,25 +1514,33 @@ fn fetch_topic_partitions_cached(
     result
 }
 
-fn fetch_watermark_cached(
-    consumer: &BaseConsumer,
-    topic: &str,
-    partition: i32,
+fn fetch_watermarks_batched(
+    admin: &AdminClient<DefaultClientContext>,
+    uncached_targets: Vec<(String, i32)>,
     timeout: Duration,
+    cancel: &AtomicBool,
     cache: &mut HashMap<(String, i32), std::result::Result<i64, String>>,
-) -> std::result::Result<i64, String> {
-    let key = (topic.to_string(), partition);
-    if let Some(cached) = cache.get(&key) {
-        return cached.clone();
+) -> Result<()> {
+    let chunks = chunk_watermark_targets(uncached_targets, LIST_OFFSETS_CHUNK_SIZE);
+    for chunk in chunks {
+        if cancel.load(Ordering::Relaxed) {
+            anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+        }
+        match list_latest_offsets_chunk(admin, &chunk, timeout, cancel) {
+            Ok(batch) => {
+                cache.extend(batch);
+            }
+            Err(AdminPollError::Cancelled) => {
+                anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+            }
+            Err(AdminPollError::Message(reason)) => {
+                for key in chunk {
+                    cache.insert(key, Err(reason.clone()));
+                }
+            }
+        }
     }
-
-    let result = match consumer.fetch_watermarks(topic, partition, timeout) {
-        Ok((_, high)) => Ok(high),
-        Err(e) => Err(format!("Log end offset unreadable: {e}")),
-    };
-
-    cache.insert(key, result.clone());
-    result
+    Ok(())
 }
 
 /// Pure assembly of a `ConsumerGroupLag` from pre-fetched member info,
@@ -1415,179 +1750,410 @@ struct GroupSnapshot {
     members: Vec<ConsumerGroupMember>,
 }
 
-fn fetch_group_list_with_retry(
-    main_consumer: &BaseConsumer,
+enum GroupFetchRecord {
+    Found {
+        snapshot: GroupSnapshot,
+        committed: std::result::Result<CommittedOffsetMap, String>,
+    },
+    NotFound,
+    Error(String),
+    Cancelled,
+}
+
+fn fetch_single_group_snapshot(
+    admin: &AdminClient<DefaultClientContext>,
+    group_id: &str,
     timeout: Duration,
-) -> Result<rdkafka::groups::GroupList> {
-    for attempt in 1..=3 {
-        match main_consumer.fetch_group_list(None, timeout) {
-            Ok(gl) => return Ok(gl),
-            Err(KafkaError::GroupListFetch(rdkafka::types::RDKafkaErrorCode::Partial)) => {
-                if attempt == 3 {
-                    return Err(anyhow::anyhow!(
-                        "Group list fetch failed: Partial response after 3 attempts"
-                    ));
+) -> std::result::Result<Option<GroupSnapshot>, String> {
+    match admin.inner().fetch_group_list(Some(group_id), timeout) {
+        Ok(gl) => {
+            for group in gl.groups() {
+                if group.name() == group_id {
+                    let protocol_type = group.protocol_type();
+                    if protocol_type == "consumer" || protocol_type.is_empty() {
+                        return Ok(Some(GroupSnapshot {
+                            group_id: group_id.to_string(),
+                            state: group.state().to_string(),
+                            protocol_type: protocol_type.to_string(),
+                            members: safe_collect_members(group),
+                        }));
+                    }
                 }
-                std::thread::sleep(Duration::from_millis(500 * attempt));
             }
-            Err(e) => return Err(anyhow::Error::from(e)),
+            Ok(None)
+        }
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+struct ConsumerLagSession {
+    admin: AdminClient<DefaultClientContext>,
+    timeout: Duration,
+    topic_meta_cache: HashMap<String, std::result::Result<Vec<i32>, String>>,
+    watermark_cache: HashMap<(String, i32), std::result::Result<i64, String>>,
+    cluster_meta_loaded: bool,
+}
+
+impl ConsumerLagSession {
+    fn new(profile: &ClusterProfile, timeout: Duration) -> Result<Self> {
+        let admin: AdminClient<DefaultClientContext> = create_config(profile).create()?;
+        Ok(Self {
+            admin,
+            timeout,
+            topic_meta_cache: HashMap::new(),
+            watermark_cache: HashMap::new(),
+            cluster_meta_loaded: false,
+        })
+    }
+
+    fn load_cluster_metadata_once(&mut self) {
+        if self.cluster_meta_loaded {
+            return;
+        }
+        self.cluster_meta_loaded = true;
+        if let Ok(md) = self.admin.inner().fetch_metadata(None, self.timeout) {
+            for topic_meta in md.topics() {
+                let name = topic_meta.name().to_string();
+                let entry = if let Some(err) = topic_meta.error() {
+                    Err(format!("Topic not readable: {err:?}"))
+                } else {
+                    let mut parts: Vec<i32> =
+                        topic_meta.partitions().iter().map(|p| p.id()).collect();
+                    parts.sort_unstable();
+                    Ok(parts)
+                };
+                self.topic_meta_cache.insert(name, entry);
+            }
         }
     }
-    unreachable!("group list retry loop always returns")
+
+    fn ensure_topic_metadata(
+        &mut self,
+        topics: &HashSet<String>,
+        cancel: &AtomicBool,
+    ) -> Result<()> {
+        if topics.is_empty() {
+            return Ok(());
+        }
+        if cancel.load(Ordering::Relaxed) {
+            anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+        }
+        self.load_cluster_metadata_once();
+        for topic in topics {
+            if cancel.load(Ordering::Relaxed) {
+                anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+            }
+            if !self.topic_meta_cache.contains_key(topic) {
+                let _ = fetch_topic_partitions_from_admin(
+                    &self.admin,
+                    topic,
+                    self.timeout,
+                    &mut self.topic_meta_cache,
+                );
+            }
+        }
+        Ok(())
+    }
+
+    fn process_group_chunk(
+        &mut self,
+        group_ids: &[String],
+        max_concurrency: usize,
+        cancel: &AtomicBool,
+    ) -> Result<Vec<ConsumerGroupLag>> {
+        if group_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        if cancel.load(Ordering::Relaxed) {
+            anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+        }
+
+        let worker_count = max_concurrency
+            .clamp(1, MAX_LAG_CONCURRENCY)
+            .min(group_ids.len())
+            .max(1);
+        let next_idx = AtomicUsize::new(0);
+        let slots: Vec<Mutex<Option<GroupFetchRecord>>> =
+            (0..group_ids.len()).map(|_| Mutex::new(None)).collect();
+        let admin_ref = &self.admin;
+        let timeout = self.timeout;
+
+        std::thread::scope(|scope| {
+            for _ in 0..worker_count {
+                scope.spawn(|| loop {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let idx = next_idx.fetch_add(1, Ordering::Relaxed);
+                    if idx >= group_ids.len() {
+                        break;
+                    }
+                    let gid = &group_ids[idx];
+                    let record = match fetch_single_group_snapshot(admin_ref, gid, timeout) {
+                        Ok(Some(snapshot)) => {
+                            match list_consumer_group_offsets_cancellable(
+                                admin_ref,
+                                &snapshot.group_id,
+                                timeout,
+                                cancel,
+                            ) {
+                                Ok(map) => GroupFetchRecord::Found {
+                                    snapshot,
+                                    committed: Ok(map),
+                                },
+                                Err(AdminPollError::Cancelled) => GroupFetchRecord::Cancelled,
+                                Err(AdminPollError::Message(msg)) => GroupFetchRecord::Found {
+                                    snapshot,
+                                    committed: Err(msg),
+                                },
+                            }
+                        }
+                        Ok(None) => GroupFetchRecord::NotFound,
+                        Err(e) => GroupFetchRecord::Error(e),
+                    };
+                    *slots[idx].lock().unwrap() = Some(record);
+                });
+            }
+        });
+
+        if cancel.load(Ordering::Relaxed) {
+            anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+        }
+
+        let mut records: Vec<GroupFetchRecord> = Vec::with_capacity(group_ids.len());
+        let mut needed_topics: HashSet<String> = HashSet::new();
+        for slot in slots {
+            let rec = slot
+                .lock()
+                .unwrap()
+                .take()
+                .unwrap_or(GroupFetchRecord::Cancelled);
+            if matches!(rec, GroupFetchRecord::Cancelled) {
+                anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+            }
+            if let GroupFetchRecord::Found {
+                ref snapshot,
+                ref committed,
+            } = rec
+            {
+                needed_topics.extend(subscribed_topics(&snapshot.members));
+                if let Ok(ref map) = committed {
+                    for (topic, _) in map.keys() {
+                        needed_topics.insert(topic.clone());
+                    }
+                }
+            }
+            records.push(rec);
+        }
+
+        self.ensure_topic_metadata(&needed_topics, cancel)?;
+
+        let mut uncached_watermarks: Vec<(String, i32)> = Vec::new();
+        for rec in &records {
+            if let GroupFetchRecord::Found {
+                snapshot,
+                committed,
+            } = rec
+            {
+                let mut group_topics = subscribed_topics(&snapshot.members);
+                if let Ok(ref map) = committed {
+                    for (topic, partition) in map.keys() {
+                        group_topics.insert(topic.clone());
+                        let key = (topic.clone(), *partition);
+                        if !self.watermark_cache.contains_key(&key) {
+                            uncached_watermarks.push(key);
+                        }
+                    }
+                }
+                for topic in group_topics {
+                    if let Some(Ok(parts)) = self.topic_meta_cache.get(&topic) {
+                        for &partition in parts {
+                            let key = (topic.clone(), partition);
+                            if !self.watermark_cache.contains_key(&key) {
+                                uncached_watermarks.push(key);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        fetch_watermarks_batched(
+            &self.admin,
+            uncached_watermarks,
+            self.timeout,
+            cancel,
+            &mut self.watermark_cache,
+        )?;
+
+        let mut results = Vec::with_capacity(group_ids.len());
+        for (group_id, rec) in group_ids.iter().zip(records.into_iter()) {
+            match rec {
+                GroupFetchRecord::Found {
+                    snapshot,
+                    committed,
+                } => {
+                    results.push(assemble_consumer_group_lag(
+                        snapshot.group_id,
+                        snapshot.state,
+                        snapshot.protocol_type,
+                        snapshot.members,
+                        committed,
+                        &self.topic_meta_cache,
+                        &self.watermark_cache,
+                    ));
+                }
+                GroupFetchRecord::NotFound => {
+                    results.push(ConsumerGroupLag {
+                        group_id: group_id.clone(),
+                        state: "Unknown".to_string(),
+                        protocol_type: "consumer".to_string(),
+                        partition_lags: Vec::new(),
+                        members_count: 0,
+                        topics_count: 0,
+                        members: Vec::new(),
+                        unassigned_partitions: Vec::new(),
+                        lag_error: Some("group not found".to_string()),
+                        ownership_known: false,
+                    });
+                }
+                GroupFetchRecord::Error(reason) => {
+                    results.push(ConsumerGroupLag {
+                        group_id: group_id.clone(),
+                        state: "Unknown".to_string(),
+                        protocol_type: "consumer".to_string(),
+                        partition_lags: Vec::new(),
+                        members_count: 0,
+                        topics_count: 0,
+                        members: Vec::new(),
+                        unassigned_partitions: Vec::new(),
+                        lag_error: Some(reason),
+                        ownership_known: false,
+                    });
+                }
+                GroupFetchRecord::Cancelled => {
+                    anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+                }
+            }
+        }
+        Ok(results)
+    }
 }
 
 fn fetch_consumer_lags_for_targets(
     profile: ClusterProfile,
     target_group_ids: Option<Vec<String>>,
+    cancel: &AtomicBool,
 ) -> Result<Vec<ConsumerGroupLag>> {
+    if cancel.load(Ordering::Relaxed) {
+        anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+    }
     let timeout = Duration::from_secs(5);
-    let admin_config = create_config(&profile);
-    let admin_client: AdminClient<DefaultClientContext> = admin_config.create()?;
-
-    let mut consumer_config = create_config(&profile);
-    consumer_config.set("enable.auto.commit", "false");
-    consumer_config.set("enable.auto.offset.store", "false");
-    let main_consumer: BaseConsumer = consumer_config.create()?;
-
-    let _ = main_consumer.fetch_metadata(Some("__consumer_offsets"), timeout);
-    let group_list = fetch_group_list_with_retry(&main_consumer, timeout)?;
-
-    let mut group_snapshots: HashMap<String, GroupSnapshot> = HashMap::new();
-    let mut listed_order: Vec<String> = Vec::new();
-    for group in group_list.groups() {
-        let protocol_type = group.protocol_type();
-        if protocol_type == "consumer" || protocol_type.is_empty() {
-            let group_id = group.name().to_string();
-            listed_order.push(group_id.clone());
-            group_snapshots.insert(
-                group_id.clone(),
-                GroupSnapshot {
-                    group_id,
-                    state: group.state().to_string(),
-                    protocol_type: protocol_type.to_string(),
-                    members: safe_collect_members(group),
-                },
-            );
-        }
+    let mut session = ConsumerLagSession::new(&profile, timeout)?;
+    let ordered_ids = match target_group_ids {
+        Some(ids) => ids,
+        None => list_consumer_groups_admin(&session.admin, timeout, cancel)?
+            .into_iter()
+            .map(|g| g.group_id)
+            .collect(),
+    };
+    let mut all = Vec::with_capacity(ordered_ids.len());
+    for chunk in ordered_ids.chunks(DEFAULT_LAG_CHUNK_SIZE) {
+        let mut batch = session.process_group_chunk(chunk, DEFAULT_LAG_CONCURRENCY, cancel)?;
+        all.append(&mut batch);
     }
-
-    let ordered_ids = target_group_ids.unwrap_or(listed_order);
-    let mut topic_meta_cache: HashMap<String, std::result::Result<Vec<i32>, String>> =
-        HashMap::new();
-    let mut watermark_cache: HashMap<(String, i32), std::result::Result<i64, String>> =
-        HashMap::new();
-    let mut results = Vec::with_capacity(ordered_ids.len());
-
-    for group_id in ordered_ids {
-        if let Some(snapshot) = group_snapshots.get(&group_id) {
-            let committed = list_consumer_group_offsets(&admin_client, &snapshot.group_id, timeout);
-            let mut needed_topics = subscribed_topics(&snapshot.members);
-            if let Ok(ref map) = committed {
-                for (topic, _) in map.keys() {
-                    needed_topics.insert(topic.clone());
-                }
-            }
-
-            for topic in &needed_topics {
-                if let Ok(partitions) = fetch_topic_partitions_cached(
-                    &main_consumer,
-                    topic,
-                    timeout,
-                    &mut topic_meta_cache,
-                ) {
-                    for partition in partitions {
-                        let _ = fetch_watermark_cached(
-                            &main_consumer,
-                            topic,
-                            partition,
-                            timeout,
-                            &mut watermark_cache,
-                        );
-                    }
-                }
-            }
-
-            results.push(assemble_consumer_group_lag(
-                snapshot.group_id.clone(),
-                snapshot.state.clone(),
-                snapshot.protocol_type.clone(),
-                snapshot.members.clone(),
-                committed,
-                &topic_meta_cache,
-                &watermark_cache,
-            ));
-        } else {
-            results.push(ConsumerGroupLag {
-                group_id,
-                state: "Unknown".to_string(),
-                protocol_type: "consumer".to_string(),
-                partition_lags: Vec::new(),
-                members_count: 0,
-                topics_count: 0,
-                members: Vec::new(),
-                unassigned_partitions: Vec::new(),
-                lag_error: Some("group not found".to_string()),
-                ownership_known: false,
-            });
-        }
-    }
-
-    Ok(results)
+    Ok(all)
 }
 
 pub fn fetch_consumer_lags(profile: ClusterProfile) -> Result<Vec<ConsumerGroupLag>> {
-    fetch_consumer_lags_for_targets(profile, None)
+    fetch_consumer_lags_for_targets(profile, None, &AtomicBool::new(false))
 }
 
 pub fn fetch_consumer_group_lags(
     profile: ClusterProfile,
     group_ids: Vec<String>,
 ) -> Result<Vec<ConsumerGroupLag>> {
-    fetch_consumer_lags_for_targets(profile, Some(group_ids))
+    fetch_consumer_lags_for_targets(profile, Some(group_ids), &AtomicBool::new(false))
+}
+
+pub fn fetch_consumer_groups_cancellable(
+    profile: ClusterProfile,
+    cancel: &AtomicBool,
+) -> Result<Vec<ConsumerGroupLag>> {
+    if cancel.load(Ordering::Relaxed) {
+        anyhow::bail!("{CONSUMER_LAG_CANCELLED_MSG}");
+    }
+    let timeout = Duration::from_secs(5);
+    let admin: AdminClient<DefaultClientContext> = create_config(&profile).create()?;
+    list_consumer_groups_admin(&admin, timeout, cancel)
 }
 
 pub fn fetch_consumer_groups(profile: ClusterProfile) -> Result<Vec<ConsumerGroupLag>> {
-    let timeout = Duration::from_secs(5);
-    let mut config = create_config(&profile);
-    config.set("enable.auto.commit", "false");
-    config.set("enable.auto.offset.store", "false");
-    let main_consumer: BaseConsumer = config.create()?;
+    fetch_consumer_groups_cancellable(profile, &AtomicBool::new(false))
+}
 
-    let _ = main_consumer.fetch_metadata(Some("__consumer_offsets"), timeout);
-    let group_list = fetch_group_list_with_retry(&main_consumer, timeout)?;
-
-    let mut results = Vec::new();
-    for group in group_list.groups() {
-        let protocol_type = group.protocol_type();
-        if protocol_type == "consumer" || protocol_type.is_empty() {
-            let members = safe_collect_members(group);
-            let members_count = members.len() as i32;
-            results.push(ConsumerGroupLag {
-                group_id: group.name().to_string(),
-                state: group.state().to_string(),
-                protocol_type: protocol_type.to_string(),
-                partition_lags: Vec::new(),
-                members_count,
-                topics_count: subscribed_topics(&members).len() as i32,
-                members,
-                unassigned_partitions: Vec::new(),
-                lag_error: None,
-                ownership_known: false,
-            });
-        }
-    }
-
-    Ok(results)
+pub fn fetch_consumer_group_lag_cancellable(
+    profile: ClusterProfile,
+    group_id: String,
+    cancel: &AtomicBool,
+) -> Result<ConsumerGroupLag> {
+    let mut items = fetch_consumer_lags_for_targets(profile, Some(vec![group_id]), cancel)?;
+    items
+        .pop()
+        .ok_or_else(|| anyhow::anyhow!("Consumer group lag missing from batch result"))
 }
 
 pub fn fetch_consumer_group_lag(
     profile: ClusterProfile,
     group_id: String,
 ) -> Result<ConsumerGroupLag> {
-    let mut items = fetch_consumer_lags_for_targets(profile, Some(vec![group_id]))?;
-    items
-        .pop()
-        .ok_or_else(|| anyhow::anyhow!("Consumer group lag missing from batch result"))
+    fetch_consumer_group_lag_cancellable(profile, group_id, &AtomicBool::new(false))
+}
+
+/// Streams lag batches for `group_ids` using a single shared `AdminClient` and
+/// shared topic-metadata / watermark caches for the entire refresh cycle.
+///
+/// Stops promptly when `cancel` is set or when `on_batch` returns `Err` (e.g.,
+/// closed downstream sink).
+pub fn stream_consumer_group_lags<F>(
+    profile: ClusterProfile,
+    group_ids: Vec<String>,
+    max_concurrency: usize,
+    chunk_size: usize,
+    cancel: &AtomicBool,
+    mut on_batch: F,
+) -> Result<()>
+where
+    F: FnMut(Vec<ConsumerGroupLag>) -> std::result::Result<(), ()>,
+{
+    if group_ids.is_empty() || cancel.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    let timeout = Duration::from_secs(5);
+    let mut session = ConsumerLagSession::new(&profile, timeout)?;
+    let size = chunk_size.max(1);
+    let concurrency = max_concurrency.clamp(1, MAX_LAG_CONCURRENCY);
+
+    for chunk in group_ids.chunks(size) {
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(());
+        }
+        let batch = match session.process_group_chunk(chunk, concurrency, cancel) {
+            Ok(b) => b,
+            Err(e)
+                if cancel.load(Ordering::Relaxed)
+                    || e.to_string() == CONSUMER_LAG_CANCELLED_MSG =>
+            {
+                return Ok(());
+            }
+            Err(e) => return Err(e),
+        };
+        if on_batch(batch).is_err() {
+            cancel.store(true, Ordering::Relaxed);
+            return Ok(());
+        }
+    }
+    Ok(())
 }
 
 pub fn calculate_lag(high_offset: i64, current_offset: i64) -> i64 {
@@ -1774,6 +2340,282 @@ mod tests {
         assert_eq!(spike_parts[1].status, PartitionLagStatus::NoCommit);
         assert_eq!(spike_parts[2].status, PartitionLagStatus::Known);
         assert_eq!(spike_parts[2].lag, 50);
+    }
+
+    #[test]
+    #[ignore = "broker test: run scripts/kafka_integration_tests.sh"]
+    fn spike_librdkafka_admin_consumer_groups_and_list_offsets() {
+        let profile = ClusterProfile {
+            name: "local".to_string(),
+            bootstrap_servers: "localhost:9094".to_string(),
+            security_protocol: Some("PLAINTEXT".to_string()),
+            ..Default::default()
+        };
+        let timeout = Duration::from_secs(5);
+        let timeout_ms = timeout.as_millis() as i32;
+        let admin: AdminClient<DefaultClientContext> = create_config(&profile).create().unwrap();
+        let rk = admin.inner().native_ptr();
+
+        // 1. rd_kafka_ListConsumerGroups without __consumer_offsets pre-fetch
+        unsafe {
+            let queue = QueueGuard(rdkafka_sys::rd_kafka_queue_new(rk));
+            assert!(!queue.0.is_null());
+            let opts = AdminOptionsGuard(rdkafka_sys::rd_kafka_AdminOptions_new(
+                rk,
+                rdkafka_sys::rd_kafka_admin_op_t::RD_KAFKA_ADMIN_OP_LISTCONSUMERGROUPS,
+            ));
+            let mut err_buf = [0 as std::os::raw::c_char; 512];
+            rdkafka_sys::rd_kafka_AdminOptions_set_request_timeout(
+                opts.0,
+                timeout_ms,
+                err_buf.as_mut_ptr(),
+                err_buf.len(),
+            );
+            rdkafka_sys::rd_kafka_ListConsumerGroups(rk, opts.0, queue.0);
+            let ev = loop {
+                let raw = rdkafka_sys::rd_kafka_queue_poll(queue.0, timeout_ms);
+                assert!(!raw.is_null(), "ListConsumerGroups timed out");
+                if rdkafka_sys::rd_kafka_event_type(raw)
+                    == rdkafka_sys::RD_KAFKA_EVENT_LISTCONSUMERGROUPS_RESULT
+                {
+                    break EventGuard(raw);
+                }
+                rdkafka_sys::rd_kafka_event_destroy(raw);
+            };
+            assert_eq!(
+                rdkafka_sys::rd_kafka_event_error(ev.0),
+                rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR
+            );
+            let res = rdkafka_sys::rd_kafka_event_ListConsumerGroups_result(ev.0);
+            let mut valid_cnt: usize = 0;
+            let valid = rdkafka_sys::rd_kafka_ListConsumerGroups_result_valid(res, &mut valid_cnt);
+            let mut err_cnt: usize = 0;
+            let _errs = rdkafka_sys::rd_kafka_ListConsumerGroups_result_errors(res, &mut err_cnt);
+            assert_eq!(err_cnt, 0, "expected 0 ListConsumerGroups errors");
+            let mut found = None;
+            for i in 0..valid_cnt {
+                let item = *valid.add(i);
+                let gid = CStr::from_ptr(rdkafka_sys::rd_kafka_ConsumerGroupListing_group_id(item))
+                    .to_string_lossy()
+                    .into_owned();
+                let st = CStr::from_ptr(rdkafka_sys::rd_kafka_consumer_group_state_name(
+                    rdkafka_sys::rd_kafka_ConsumerGroupListing_state(item),
+                ))
+                .to_string_lossy()
+                .into_owned();
+                if gid == "lag-spike-g" {
+                    found = Some(st);
+                }
+            }
+            assert_eq!(found.as_deref(), Some("Empty"));
+        }
+
+        // 2. rd_kafka_ListOffsets (RD_KAFKA_OFFSET_SPEC_LATEST) on 63 valid + 1 invalid partition
+        unsafe {
+            let queue = QueueGuard(rdkafka_sys::rd_kafka_queue_new(rk));
+            let tpl = rdkafka_sys::rd_kafka_topic_partition_list_new(64);
+            let c_lag_spike = CString::new("lag-spike").unwrap();
+            for p in [0, 1, 2, 99] {
+                let elem =
+                    rdkafka_sys::rd_kafka_topic_partition_list_add(tpl, c_lag_spike.as_ptr(), p);
+                (*elem).offset =
+                    rdkafka_sys::rd_kafka_OffsetSpec_t::RD_KAFKA_OFFSET_SPEC_LATEST as i64;
+            }
+            let c_60p = CString::new("spike-offset-dist-60p").unwrap();
+            for p in 0..60 {
+                let elem = rdkafka_sys::rd_kafka_topic_partition_list_add(tpl, c_60p.as_ptr(), p);
+                (*elem).offset =
+                    rdkafka_sys::rd_kafka_OffsetSpec_t::RD_KAFKA_OFFSET_SPEC_LATEST as i64;
+            }
+            let opts = AdminOptionsGuard(rdkafka_sys::rd_kafka_AdminOptions_new(
+                rk,
+                rdkafka_sys::rd_kafka_admin_op_t::RD_KAFKA_ADMIN_OP_LISTOFFSETS,
+            ));
+            let mut err_buf = [0 as std::os::raw::c_char; 512];
+            rdkafka_sys::rd_kafka_AdminOptions_set_request_timeout(
+                opts.0,
+                timeout_ms,
+                err_buf.as_mut_ptr(),
+                err_buf.len(),
+            );
+            rdkafka_sys::rd_kafka_ListOffsets(rk, tpl, opts.0, queue.0);
+            rdkafka_sys::rd_kafka_topic_partition_list_destroy(tpl);
+            let ev = loop {
+                let raw = rdkafka_sys::rd_kafka_queue_poll(queue.0, timeout_ms);
+                assert!(!raw.is_null(), "ListOffsets timed out");
+                if rdkafka_sys::rd_kafka_event_type(raw)
+                    == rdkafka_sys::RD_KAFKA_EVENT_LISTOFFSETS_RESULT
+                {
+                    break EventGuard(raw);
+                }
+                rdkafka_sys::rd_kafka_event_destroy(raw);
+            };
+            assert_eq!(
+                rdkafka_sys::rd_kafka_event_error(ev.0),
+                rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR
+            );
+            let res = rdkafka_sys::rd_kafka_event_ListOffsets_result(ev.0);
+            let mut cnt: usize = 0;
+            let infos = rdkafka_sys::rd_kafka_ListOffsets_result_infos(res, &mut cnt);
+            assert_eq!(cnt, 64);
+            let mut offsets = HashMap::new();
+            let mut p99_err = false;
+            for i in 0..cnt {
+                let info = *infos.add(i);
+                let tp = rdkafka_sys::rd_kafka_ListOffsetsResultInfo_topic_partition(info);
+                let topic = CStr::from_ptr((*tp).topic).to_string_lossy().into_owned();
+                if (*tp).err != rdkafka_sys::rd_kafka_resp_err_t::RD_KAFKA_RESP_ERR_NO_ERROR {
+                    if topic == "lag-spike" && (*tp).partition == 99 {
+                        p99_err = true;
+                    }
+                } else {
+                    offsets.insert((topic, (*tp).partition), (*tp).offset);
+                }
+            }
+            assert_eq!(offsets.get(&("lag-spike".to_string(), 0)), Some(&0));
+            assert_eq!(offsets.get(&("lag-spike".to_string(), 1)), Some(&0));
+            assert_eq!(offsets.get(&("lag-spike".to_string(), 2)), Some(&150));
+            assert!(
+                p99_err,
+                "expected per-partition error for nonexistent partition 99"
+            );
+        }
+
+        // 3. Targeted admin.inner().fetch_group_list(Some(id)) for existing vs nonexistent
+        let existing = admin
+            .inner()
+            .fetch_group_list(Some("lag-spike-g"), timeout)
+            .unwrap();
+        assert_eq!(existing.groups().len(), 1);
+        assert_eq!(existing.groups()[0].name(), "lag-spike-g");
+        assert_eq!(existing.groups()[0].state(), "Empty");
+
+        let missing = admin
+            .inner()
+            .fetch_group_list(Some("definitely-does-not-exist-g"), timeout)
+            .unwrap();
+        eprintln!(
+            "spike missing fetch_group_list len={} states={:?}",
+            missing.groups().len(),
+            missing
+                .groups()
+                .iter()
+                .map(|g| (g.name(), g.state(), g.protocol_type()))
+                .collect::<Vec<_>>()
+        );
+
+        // 4. ListConsumerGroupOffsets on fresh AdminClient without __consumer_offsets pre-fetch
+        let committed = list_consumer_group_offsets(&admin, "lag-spike-g", timeout).unwrap();
+        assert_eq!(committed.get(&("lag-spike".to_string(), 2)), Some(&Ok(100)));
+    }
+
+    #[test]
+    fn precancelled_consumer_lag_calls_exit_without_broker() {
+        let profile = ClusterProfile {
+            name: "offline".to_string(),
+            bootstrap_servers: "127.0.0.1:1".to_string(),
+            security_protocol: Some("PLAINTEXT".to_string()),
+            ..Default::default()
+        };
+        let cancel = AtomicBool::new(true);
+
+        let list_err = fetch_consumer_groups_cancellable(profile.clone(), &cancel).unwrap_err();
+        assert_eq!(list_err.to_string(), CONSUMER_LAG_CANCELLED_MSG);
+
+        let lag_err =
+            fetch_consumer_group_lag_cancellable(profile.clone(), "g-1".to_string(), &cancel)
+                .unwrap_err();
+        assert_eq!(lag_err.to_string(), CONSUMER_LAG_CANCELLED_MSG);
+
+        let mut called = false;
+        stream_consumer_group_lags(
+            profile.clone(),
+            vec!["g-1".to_string()],
+            4,
+            20,
+            &cancel,
+            |_| {
+                called = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(!called);
+
+        let not_cancelled = AtomicBool::new(false);
+        stream_consumer_group_lags(profile, Vec::new(), 4, 20, &not_cancelled, |_| {
+            called = true;
+            Ok(())
+        })
+        .unwrap();
+        assert!(!called);
+    }
+
+    #[test]
+    #[ignore = "broker test: run scripts/kafka_integration_tests.sh"]
+    fn integration_list_consumer_groups_and_stream_batches_with_cancel() {
+        let profile = ClusterProfile {
+            name: "local".to_string(),
+            bootstrap_servers: "localhost:9094".to_string(),
+            security_protocol: Some("PLAINTEXT".to_string()),
+            ..Default::default()
+        };
+
+        let listed = fetch_consumer_groups(profile.clone()).unwrap();
+        let spike_group = listed
+            .iter()
+            .find(|g| g.group_id == "lag-spike-g")
+            .expect("lag-spike-g must be listed");
+        assert_eq!(spike_group.state, "Empty");
+
+        let missing =
+            fetch_consumer_group_lag(profile.clone(), "missing-group-it-check".to_string())
+                .unwrap();
+        assert_eq!(missing.lag_error.as_deref(), Some("group not found"));
+
+        let cancel = AtomicBool::new(false);
+        let mut batches = Vec::new();
+        stream_consumer_group_lags(
+            profile.clone(),
+            vec![
+                "lag-spike-g".to_string(),
+                "missing-group-it-check".to_string(),
+            ],
+            4,
+            1,
+            &cancel,
+            |batch| {
+                batches.push(batch);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(batches.len(), 2);
+        assert_eq!(batches[0].len(), 1);
+        assert_eq!(batches[0][0].group_id, "lag-spike-g");
+        assert_eq!(batches[0][0].lag_error, None);
+        assert_eq!(batches[1][0].lag_error.as_deref(), Some("group not found"));
+
+        // Early stop when downstream sink closes (on_batch returns Err(()))
+        let stop_cancel = AtomicBool::new(false);
+        let mut seen = 0usize;
+        stream_consumer_group_lags(
+            profile,
+            vec![
+                "lag-spike-g".to_string(),
+                "missing-group-it-check".to_string(),
+            ],
+            2,
+            1,
+            &stop_cancel,
+            |_| {
+                seen += 1;
+                Err(())
+            },
+        )
+        .unwrap();
+        assert_eq!(seen, 1);
+        assert!(stop_cancel.load(Ordering::Relaxed));
     }
 
     #[test]

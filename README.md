@@ -111,8 +111,8 @@ Every tool description states that returned data becomes part of the conversatio
 | `kafka_list_clusters` | Shared clusters (non-secret metadata) |
 | `kafka_test_connection` | Broker reachability |
 | `kafka_list_topics` | Topics (optional name filter) |
-| `kafka_list_consumer_groups` | Consumer groups |
-| `kafka_get_consumer_lag` | Per-partition lag |
+| `kafka_list_consumer_groups` | Consumer groups (sorted; optional `name_filter`, `state_filter`, `offset`, `max_list_entries`; no 500 ceiling) |
+| `kafka_get_consumer_lag` | Per-partition lag (optional `topic_filter`, `only_lagging`) |
 | `kafka_calculate_partition` | Default partitioner assignment |
 | `kafka_consume_messages` | Read messages from one topic |
 | `kafka_search_messages` | Filter across topics |
@@ -120,7 +120,7 @@ Every tool description states that returned data becomes part of the conversatio
 | `kafka_analyze_topic` | Content analysis |
 | `kafka_list_schemas` / `kafka_get_schema` | Schema Registry subjects / schema text |
 
-Defaults (ceilings): 20 returned messages (100), 10 000 analysed (100 000), 15 s (60 s), 4 096 B text (32 768 B), 65 536 B schema, 500 list entries, 5 search topics, 1 MB result, 2 parallel calls. Requests above a ceiling are reduced, not rejected.
+Defaults (ceilings): 20 returned messages (100), 10 000 analysed (100 000), 15 s (60 s), 4 096 B text (32 768 B), 65 536 B schema, 500 list entries for topics/schemas (consumer groups have no 500-entry ceiling and are bounded by the 1 MB complete-result budget), 5 search topics, 1 MB result, 2 parallel calls. Requests above a ceiling are reduced, not rejected.
 
 ### Verification
 
@@ -144,6 +144,20 @@ Manual acceptance (roadmap §6.4 phase 4): Linux debug bundle + MCP Inspector ag
 
 - Browse topics, partitions, log-end offsets, and partition details.
 - Schema integration with Confluent Schema Registry (Avro, Protobuf, and Confluent JSON Schema).
+
+### ⚖️ Compare Two Topics
+
+Check whether two topics hold the same content, e.g. after replacing a producer. Open a topic, select **Compare**, use **Choose topic to compare with** (same cluster or another saved profile) and press **Start comparison**.
+
+- **By content, across formats**: JSON text, Avro, JSON Schema and Protobuf values are decoded first. A JSON-string topic and an Avro topic with the same fields and values are equal.
+- **Latest value per key** for compacted topics, or **Full sequence per key** for CDC and other non-compacted topics, where every record of a key must be there in the same order.
+- **Result**: each key is *Equal*, *Only in A*, *Only in B*, *Structure differs*, *Value differs* or *Sequence differs*, with a field-level structure summary and up to 100 examples per group.
+- **Which records?** limits both sides to a time window. On compacted topics, a window within `min.compaction.lag.ms` makes a sequence comparison reliable.
+- **Options**: ignore fields such as `producedAt` or `items[].ts`, and treat a missing field and `null` as equal (useful for JSON against Avro).
+- **Save result** / **Load saved result** keep a result as a file that opens without cluster access. The file contains the keys and values of the examples.
+- **Different points in time**: a warning appears when one topic was last written more than 24 hours before the other, because the differences then say nothing about the producers.
+- **Good to know**: at most 2,000,000 keys are compared; a reached limit is shown and counts become "at least". An Avro `float` keeps only single precision, so 12.1 decodes to 12.100000381… and differs from the JSON number 12.1; `double` is not affected.
+- The comparison only reads, like every other function.
 
 ### 📨 Message Viewer & Inspection
 

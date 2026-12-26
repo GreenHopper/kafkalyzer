@@ -222,7 +222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get operationInProgressMessage =>
-      'A search or analysis is still running on this tab. Close the tab and cancel the operation?';
+      'A search, analysis or comparison is still running on this tab. Close the tab and cancel the operation?';
 
   @override
   String get duplicateTab => 'Duplicate Tab';
@@ -2824,7 +2824,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disconnectConfirmBody =>
-      'A search or analysis is still running for this cluster. Disconnecting will stop it and close its tabs.';
+      'A search, analysis or comparison is still running for this cluster. Disconnecting will stop it and close its tabs.';
 
   @override
   String get disconnectConfirmAction => 'Disconnect';
@@ -5468,4 +5468,610 @@ class AppLocalizationsEn extends AppLocalizations {
   String exportCollapseGroupTooltip(String group) {
     return 'Hide items in $group';
   }
+
+  @override
+  String get topicCompareMode => 'Compare';
+
+  @override
+  String get topicCompareModeTooltip =>
+      'Compare the content with another topic';
+
+  @override
+  String get topicCompareIntroTitle => 'Do two topics hold the same content?';
+
+  @override
+  String get topicCompareIntroBody =>
+      'Compares the records of this topic with another topic, key by key and by content. JSON text and Avro records with the same fields and values count as equal.';
+
+  @override
+  String get topicCompareChooseTopic => 'Choose topic to compare with';
+
+  @override
+  String get topicCompareChangeTopic => 'Change topic B';
+
+  @override
+  String get topicCompareLoadResult => 'Load saved result';
+
+  @override
+  String get topicCompareSaveResult => 'Save result';
+
+  @override
+  String get topicComparePickerTitle => 'Compare content with';
+
+  @override
+  String get topicCompareSameTopic => 'A topic cannot be compared with itself.';
+
+  @override
+  String topicCompareSideLabel(String side, String topic, String cluster) {
+    return '$side: $topic ($cluster)';
+  }
+
+  @override
+  String get topicCompareDepthTitle => 'What should be the same?';
+
+  @override
+  String get topicCompareDepthLatest => 'Latest value per key';
+
+  @override
+  String get topicCompareDepthLatestHint =>
+      'For compacted topics: only the newest record of every key counts.';
+
+  @override
+  String get topicCompareDepthSequence => 'Full sequence per key';
+
+  @override
+  String get topicCompareDepthSequenceHint =>
+      'For CDC and other non-compacted topics: every record of a key must be there, in the same order.';
+
+  @override
+  String topicComparePolicyUnknown(String side) {
+    return 'Cleanup policy of $side: unknown';
+  }
+
+  @override
+  String get topicCompareRangeTitle => 'Which records?';
+
+  @override
+  String get topicCompareRangeAll => 'Whole topics';
+
+  @override
+  String get topicCompareRangeHour => 'Last hour';
+
+  @override
+  String get topicCompareRangeDay => 'Last 24 hours';
+
+  @override
+  String get topicCompareRangeWeek => 'Last 7 days';
+
+  @override
+  String get topicCompareRangeCustom => 'Custom';
+
+  @override
+  String get topicCompareRangeStart => 'From';
+
+  @override
+  String get topicCompareRangeEnd => 'Until (exclusive)';
+
+  @override
+  String get topicCompareRangeInvalid => 'Not a valid date and time.';
+
+  @override
+  String get topicCompareRangeOrder => 'The end must be after the start.';
+
+  @override
+  String get topicCompareOptions => 'Options';
+
+  @override
+  String get topicCompareIgnoreLabel => 'Ignore these fields';
+
+  @override
+  String get topicCompareIgnoreHint =>
+      'One path per line, e.g. producedAt or items[].ts';
+
+  @override
+  String topicCompareIgnoreInvalid(String paths) {
+    return 'Not a valid field path: $paths';
+  }
+
+  @override
+  String get topicCompareNullOption =>
+      'Treat a missing field and null as equal';
+
+  @override
+  String get topicCompareNullOptionHint =>
+      'Helps when one topic uses a schema: Avro writes optional fields as null, JSON producers often leave them out.';
+
+  @override
+  String get topicCompareStart => 'Start comparison';
+
+  @override
+  String get topicCompareEstimating => 'Estimating size…';
+
+  @override
+  String get topicCompareStop => 'Stop comparison';
+
+  @override
+  String get topicCompareStopping => 'Stopping…';
+
+  @override
+  String get topicCompareConfirmTitle => 'Start large comparison?';
+
+  @override
+  String get topicCompareConfirmBody => 'Estimated from offset ranges:';
+
+  @override
+  String topicCompareConfirmSide(String side, String count) {
+    return '$side: about $count records';
+  }
+
+  @override
+  String topicCompareConfirmSideUnknown(String side) {
+    return '$side: size unknown';
+  }
+
+  @override
+  String get topicComparePhasePreparing => 'Preparing…';
+
+  @override
+  String get topicComparePhaseReading => 'Reading both topics…';
+
+  @override
+  String get topicComparePhaseSamples => 'Loading examples…';
+
+  @override
+  String topicCompareSideProgress(String side, String read, String total) {
+    return '$side: $read of about $total records read';
+  }
+
+  @override
+  String topicCompareSideProgressUnknown(String side, String read) {
+    return '$side: $read records read';
+  }
+
+  @override
+  String get topicCompareFailed => 'The comparison failed.';
+
+  @override
+  String topicCompareFailedSide(String side) {
+    return 'The comparison failed at $side.';
+  }
+
+  @override
+  String topicCompareVerdictIdenticalLatest(String count) {
+    return 'Identical: all $count keys have the same latest value.';
+  }
+
+  @override
+  String topicCompareVerdictIdenticalSequence(String count) {
+    return 'Identical: all $count keys have the same records in the same order.';
+  }
+
+  @override
+  String topicCompareVerdictSamePerKey(String count) {
+    return 'Same per key: all $count keys have the same records in the same order. The order of records within partitions differs.';
+  }
+
+  @override
+  String get topicCompareVerdictNoDifferences =>
+      'No differences found, but the comparison does not cover everything.';
+
+  @override
+  String topicCompareVerdictDifferent(String count, String total) {
+    return '$count of $total keys differ.';
+  }
+
+  @override
+  String get topicCompareVerdictKeylessDiffer =>
+      'The records without a key differ.';
+
+  @override
+  String topicCompareComparedDepth(String depth) {
+    return 'Compared: $depth';
+  }
+
+  @override
+  String topicCompareScanStarted(String time) {
+    return 'State of $time';
+  }
+
+  @override
+  String topicCompareImported(String time) {
+    return 'Loaded from a file, saved $time';
+  }
+
+  @override
+  String topicCompareAtLeast(String count) {
+    return 'at least $count';
+  }
+
+  @override
+  String get topicCompareClassEqual => 'Equal';
+
+  @override
+  String get topicCompareClassOnlyInA => 'Only in A';
+
+  @override
+  String get topicCompareClassOnlyInB => 'Only in B';
+
+  @override
+  String get topicCompareClassStructure => 'Structure differs';
+
+  @override
+  String get topicCompareClassValue => 'Value differs';
+
+  @override
+  String get topicCompareClassSequence => 'Sequence differs';
+
+  @override
+  String get topicCompareUnreliable => 'unreliable';
+
+  @override
+  String get topicCompareReasonCount => 'Record count differs';
+
+  @override
+  String get topicCompareReasonOrder => 'Same records, different order';
+
+  @override
+  String get topicCompareReasonEarlier => 'An earlier record differs';
+
+  @override
+  String topicCompareReasonCountLine(String reason, String count) {
+    return '$reason: $count';
+  }
+
+  @override
+  String get topicCompareNoticesTitle => 'What to know about this result';
+
+  @override
+  String get topicCompareNoticeCancelled =>
+      'The comparison was stopped before everything was read. Keys can appear as missing although they exist.';
+
+  @override
+  String topicCompareNoticeUnreadable(
+    String side,
+    String partition,
+    String reason,
+  ) {
+    return '$side, partition $partition could not be read: $reason';
+  }
+
+  @override
+  String topicCompareNoticeKeyLimit(
+    String limit,
+    String countA,
+    String countB,
+  ) {
+    return 'The limit of $limit keys was reached. Not compared: $countA records in A, $countB in B.';
+  }
+
+  @override
+  String topicCompareNoticeUndecodedValues(String side, String count) {
+    return '$side: $count values could not be decoded with their schema and were compared as raw bytes. Across formats they always appear as different.';
+  }
+
+  @override
+  String topicCompareNoticeUndecodedKeys(String side, String count) {
+    return '$side: $count keys could not be decoded with their schema. They can appear as missing.';
+  }
+
+  @override
+  String topicCompareNoticeKeyless(String side, String count) {
+    return '$side: $count records without key, not compared';
+  }
+
+  @override
+  String topicCompareNoticeWindow(String start, String end) {
+    return 'Only records from $start until $end were compared. Keys last written outside this window appear as missing, and keys written close to its edges can appear as different.';
+  }
+
+  @override
+  String get topicCompareWindowOpenStart => 'the beginning';
+
+  @override
+  String get topicCompareWindowOpenEnd => 'the scan start';
+
+  @override
+  String topicCompareNoticeOrderUnknown(String side, String count) {
+    return '$side: for $count keys the order cannot be verified, because their records are spread over several partitions.';
+  }
+
+  @override
+  String topicCompareNoticeOldest(String timeA, String timeB) {
+    return 'Oldest record read: $timeA in A, $timeB in B. Records before the later moment exist on one side only.';
+  }
+
+  @override
+  String topicCompareUseCommonStart(String time) {
+    return 'Compare from $time';
+  }
+
+  @override
+  String topicCompareNoticeWithinLag(String side) {
+    return '$side: the time window lies within the range that is not compacted yet.';
+  }
+
+  @override
+  String topicCompareRiskNoStart(String side) {
+    return '$side is compacted: older records may be gone, so sequence differences need not come from the producer.';
+  }
+
+  @override
+  String topicCompareRiskBeyondLag(String side, String lag) {
+    return '$side may compact records after $lag, and the time window reaches further back.';
+  }
+
+  @override
+  String topicCompareRiskLagUnknown(String side) {
+    return '$side is compacted and its minimum compaction lag is unknown: records in the time window may be gone.';
+  }
+
+  @override
+  String topicCompareRiskPolicyUnknown(String side) {
+    return '$side: the cleanup policy is unknown. If the topic is compacted, older records may be gone.';
+  }
+
+  @override
+  String get topicCompareLimitToLastDay => 'Compare the last 24 hours only';
+
+  @override
+  String topicCompareLagHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String topicCompareLagMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get topicCompareStructureTitle => 'Structure';
+
+  @override
+  String get topicCompareStructureSame =>
+      'Both sides use the same fields with the same types.';
+
+  @override
+  String get topicCompareStructureNotComparable =>
+      'No JSON values on at least one side, so there is no structure to compare.';
+
+  @override
+  String get topicCompareStructureIncomplete =>
+      'Too many different structures to record all of them; fields may be missing here.';
+
+  @override
+  String topicCompareStructureMore(String shown, String total) {
+    return '$shown of $total fields shown';
+  }
+
+  @override
+  String topicCompareFieldOnlyInA(String count) {
+    return 'Only in A, in $count keys';
+  }
+
+  @override
+  String topicCompareFieldOnlyInB(String count) {
+    return 'Only in B, in $count keys';
+  }
+
+  @override
+  String topicCompareFieldType(String typesA, String typesB) {
+    return 'Type differs: $typesA in A, $typesB in B';
+  }
+
+  @override
+  String get topicCompareFrequentTitle => 'Fields that differ most often';
+
+  @override
+  String topicCompareFrequentHint(String count) {
+    return 'Counted in the $count loaded examples, not in all keys.';
+  }
+
+  @override
+  String topicCompareFrequentCount(String count, String total) {
+    return '$count of $total examples';
+  }
+
+  @override
+  String topicCompareIgnoreField(String path) {
+    return 'Ignore $path in the next run';
+  }
+
+  @override
+  String topicCompareIgnoreFieldDone(String path) {
+    return '$path is ignored in the next run';
+  }
+
+  @override
+  String get topicComparePartitionsTitle => 'Order within partitions';
+
+  @override
+  String topicComparePartitionsNotPossible(String countA, String countB) {
+    return 'Not checked: A has $countA partitions, B has $countB.';
+  }
+
+  @override
+  String topicComparePartitionSame(String partition, String count) {
+    return 'Partition $partition: same sequence, $count records';
+  }
+
+  @override
+  String topicComparePartitionDiffers(
+    String partition,
+    String countA,
+    String countB,
+  ) {
+    return 'Partition $partition: sequence differs, $countA records in A, $countB in B';
+  }
+
+  @override
+  String topicComparePartitionUnknown(String partition) {
+    return 'Partition $partition: unknown, not fully read';
+  }
+
+  @override
+  String topicComparePartitionsAllSame(String count) {
+    return 'All $count partitions have the same sequence.';
+  }
+
+  @override
+  String topicCompareKeylessSame(String count) {
+    return 'Records without key: the same on both sides ($count)';
+  }
+
+  @override
+  String topicCompareKeylessDiffer(String countA, String countB) {
+    return 'Records without key differ: $countA in A, $countB in B';
+  }
+
+  @override
+  String topicCompareKeylessUnknown(String countA, String countB) {
+    return 'Records without key: $countA in A, $countB in B, not fully compared';
+  }
+
+  @override
+  String get topicCompareSamplesTitle => 'Examples';
+
+  @override
+  String get topicCompareSamplesNone => 'There are no keys in this group.';
+
+  @override
+  String topicCompareSamplesCount(String shown, String total) {
+    return '$shown of $total';
+  }
+
+  @override
+  String get topicCompareKeyUnknown =>
+      'Key unknown, record no longer available';
+
+  @override
+  String topicCompareRecordLocation(
+    String side,
+    String partition,
+    String offset,
+    String time,
+  ) {
+    return '$side: partition $partition, offset $offset, $time';
+  }
+
+  @override
+  String topicCompareRecordCount(String count) {
+    return '$count records of this key';
+  }
+
+  @override
+  String get topicCompareRecordTombstone => 'Tombstone (deleted)';
+
+  @override
+  String get topicCompareRecordGone =>
+      'This record is no longer available. It was removed by compaction or retention.';
+
+  @override
+  String get topicCompareRecordNotLoaded => 'This record was not loaded.';
+
+  @override
+  String topicCompareMoreDifferences(String shown, String total) {
+    return '$shown of $total differing fields shown';
+  }
+
+  @override
+  String get topicCompareOpenMessage => 'Open message';
+
+  @override
+  String get topicCompareShowKeyRecords => 'Show records of this key';
+
+  @override
+  String get topicCompareCopyLocation => 'Copy location';
+
+  @override
+  String get topicCompareLimitsTitle => 'Limits';
+
+  @override
+  String topicCompareLimitKeys(String limit) {
+    return 'Compared keys: $limit';
+  }
+
+  @override
+  String topicCompareLimitStructures(String limit) {
+    return 'Recorded structures: $limit';
+  }
+
+  @override
+  String topicCompareLimitSamples(String limit) {
+    return 'Examples per group: $limit';
+  }
+
+  @override
+  String get topicCompareLimitReached => 'reached';
+
+  @override
+  String get topicCompareLimitNotReached => 'not reached';
+
+  @override
+  String topicCompareSettingsUsed(String paths, String nullEquals) {
+    return 'Ignored fields: $paths. Missing field and null equal: $nullEquals.';
+  }
+
+  @override
+  String get topicCompareNone => 'none';
+
+  @override
+  String get topicCompareYes => 'yes';
+
+  @override
+  String get topicCompareNo => 'no';
+
+  @override
+  String get topicCompareSaved => 'Comparison result saved';
+
+  @override
+  String topicCompareSaveFailed(String error) {
+    return 'The result could not be saved: $error';
+  }
+
+  @override
+  String get topicCompareLoaded => 'Comparison result loaded';
+
+  @override
+  String get topicCompareNotAResult => 'That file is not a comparison result.';
+
+  @override
+  String topicCompareUnsupportedVersion(String version) {
+    return 'This comparison result uses an unsupported version ($version).';
+  }
+
+  @override
+  String get topicCompareMalformed =>
+      'This comparison result is damaged and could not be read.';
+
+  @override
+  String get topicCompareStructureNoField =>
+      'Single keys differ in structure, but every field exists on both sides with the same types.';
+
+  @override
+  String get topicCompareOutdatedTitle =>
+      'These topics are not at the same point in time';
+
+  @override
+  String topicCompareOutdatedTimes(
+    String older,
+    String olderTime,
+    String newer,
+    String newerTime,
+  ) {
+    return 'Newest record: $older from $olderTime, $newer from $newerTime.';
+  }
+
+  @override
+  String topicCompareOutdatedEffect(String newer) {
+    return 'Everything written to $newer since then appears as missing or different. This says nothing about whether both producers work the same.';
+  }
+
+  @override
+  String topicCompareOutdatedNoRecords(String older, String newer) {
+    return '$older has no records in the compared range, so every key of $newer appears as missing. Comparing them does not make sense for this range.';
+  }
+
+  @override
+  String get topicCompareVerdictIncomplete =>
+      'Incomplete: the comparison ended before everything was read. The counts below are not a result.';
 }

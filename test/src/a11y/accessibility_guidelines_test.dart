@@ -19,8 +19,10 @@ import 'package:kafkalyzer/src/features/settings/presentation/settings_view.dart
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/message_stream_controller.dart';
 import 'package:kafkalyzer/src/features/topic/domain/topic_list_query.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_analysis_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_comparison_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_facts_controller.dart';
+import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_tab_search_controller.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_consumer.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_metadata.dart' as api;
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
@@ -152,6 +154,16 @@ class _FakeKafkaMetadataService implements KafkaMetadataService {
     required ClusterProfile profile,
     required List<String> groupIds,
   }) async => lags;
+
+  @override
+  Stream<List<ConsumerGroupLag>> streamConsumerGroupLags({
+    required ClusterProfile profile,
+    required List<String> groupIds,
+    required int maxConcurrency,
+    int? chunkSize,
+  }) async* {
+    yield lags;
+  }
 
   @override
   Future<ConsumerGroupLag> fetchConsumerGroupLag({
@@ -292,10 +304,14 @@ void main() {
         when(mockActive.unrestoredTopics).thenReturn(const []);
         when(registry.stream(any)).thenReturn(streamCtrl);
         when(registry.analysis(any)).thenReturn(analysisCtrl);
+        when(registry.comparison(any)).thenReturn(TopicComparisonController());
         when(mockTopics.unhealthyTopicsOnly).thenReturn(false);
         when(registry.facts(any, any, any)).thenReturn(
           TopicFactsController(profile: testProfile, topicName: testTopic.name),
         );
+        final searchCtrl = TopicTabSearchController();
+        addTearDown(searchCtrl.dispose);
+        when(registry.search(any, any)).thenReturn(searchCtrl);
         when(mockTopics.hasCachedTopics(testProfile)).thenReturn(true);
         when(mockTopics.getTopics(testProfile)).thenReturn([testTopic]);
         when(mockTopics.fetchedAt(testProfile)).thenReturn(null);

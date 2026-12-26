@@ -5,7 +5,7 @@ import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_fac
 import 'package:kafkalyzer/src/features/topic/presentation/controllers/topic_controller.dart';
 import 'package:kafkalyzer/src/rust/api/kafka_types.dart';
 
-enum TopicViewMode { messages, analysis, config }
+enum TopicViewMode { messages, analysis, compare, config }
 
 /// The responsive header of a topic tab: close button, title row, mode
 /// switcher, schema action, and the slots for the fact strip and progress tile.
@@ -60,7 +60,7 @@ class TopicDetailHeader extends StatelessWidget {
       builder: (context, constraints) {
         // shortcut: fixed breakpoints, raise the second one if the pane gets wider sidebars
         final compact = constraints.maxWidth < 1220;
-        final iconOnly = constraints.maxWidth < 700;
+        final iconOnly = constraints.maxWidth < 960;
 
         final identityRow = Row(
           children: [
@@ -197,6 +197,15 @@ class TopicDetailHeader extends StatelessWidget {
           ),
           const SizedBox(width: 2),
           _TopicModeButton(
+            icon: Icons.compare_arrows,
+            label: l10n?.topicCompareMode ?? 'Compare',
+            tooltip: l10n?.topicCompareModeTooltip,
+            isSelected: viewMode == TopicViewMode.compare,
+            showLabel: !iconOnly,
+            onTap: () => onViewModeChanged(TopicViewMode.compare),
+          ),
+          const SizedBox(width: 2),
+          _TopicModeButton(
             icon: Icons.tune,
             label: l10n?.topicModeConfig ?? 'Configuration',
             isSelected: viewMode == TopicViewMode.config,
@@ -265,6 +274,9 @@ class TopicDetailHeader extends StatelessWidget {
 class _TopicModeButton extends StatelessWidget {
   final IconData icon;
   final String label;
+
+  /// Explains the mode; without one the label is the tooltip in icon-only mode.
+  final String? tooltip;
   final bool isSelected;
   final bool showLabel;
   final VoidCallback onTap;
@@ -274,6 +286,7 @@ class _TopicModeButton extends StatelessWidget {
     required this.label,
     required this.isSelected,
     required this.onTap,
+    this.tooltip,
     this.showLabel = true,
   });
 
@@ -281,7 +294,8 @@ class _TopicModeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return InkWell(
+    final message = tooltip ?? (showLabel ? null : label);
+    final button = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
       child: Container(
@@ -321,6 +335,14 @@ class _TopicModeButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: showLabel ? null : label,
+      child: message == null
+          ? button
+          : Tooltip(message: message, child: button),
     );
   }
 }

@@ -1,6 +1,178 @@
 use crate::consumer_group_protocol::TopicPartition;
-use crate::kafka_types::{ConsumerGroupMember, PartitionLagStatus, TopicPartitionLag};
-use std::collections::{HashMap, HashSet};
+use crate::kafka_types::{
+    ConsumerGroupLag, ConsumerGroupMember, PartitionLagStatus, TopicPartitionLag,
+};
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+/// Maximum number of topic-partitions requested in a single batched
+/// `ListOffsets` call to keep broker request frames bounded.
+pub const LIST_OFFSETS_CHUNK_SIZE: usize = 500;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ConsumerGroupQuery {
+    pub name_filter: Option<String>,
+    pub state_filter: Option<String>,
+    pub offset: usize,
+    pub limit: Option<usize>,
+}
+
+#[derive(Debug, Clone)]
+pub struct PagedConsumerGroups {
+    pub groups: Vec<ConsumerGroupLag>,
+    /// Number of groups matching filters before `offset` / `limit` slicing.
+    pub total_matching: usize,
+    /// True when more matching groups remained after the returned slice because
+    /// of an explicit `limit`.
+    pub truncated_by_limit: bool,
+}
+
+/// Filters consumer groups by case-insensitive substring `name_filter` and
+/// case-insensitive exact `state_filter`, sorts deterministically by `group_id`
+/// ascending, and slices by `offset` and optional `limit`.
+pub fn filter_and_page_groups(
+    groups: Vec<ConsumerGroupLag>,
+    query: &ConsumerGroupQuery,
+) -> PagedConsumerGroups {
+    let name_needle = query
+        .name_filter
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_lowercase);
+    let state_needle = query
+        .state_filter
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_lowercase);
+
+    let mut matched: Vec<ConsumerGroupLag> = groups
+        .into_iter()
+        .filter(|g| {
+            if let Some(ref needle) = name_needle {
+                if !g.group_id.to_ascii_lowercase().contains(needle) {
+                    return false;
+                }
+            }
+            if let Some(ref state) = state_needle {
+                if g.state.to_ascii_lowercase() != *state {
+                    return false;
+                }
+            }
+            true
+        })
+        .collect();
+
+    matched.sort_by(|a, b| a.group_id.cmp(&b.group_id));
+    let total_matching = matched.len();
+
+    let after_offset: Vec<ConsumerGroupLag> = matched.into_iter().skip(query.offset).collect();
+    let remaining_after_offset = after_offset.len();
+    let (groups, truncated_by_limit) = match query.limit {
+        Some(limit) if remaining_after_offset > limit => {
+            (after_offset.into_iter().take(limit).collect(), true)
+        }
+        _ => (after_offset, false),
+    };
+
+    PagedConsumerGroups {
+        groups,
+        total_matching,
+        truncated_by_limit,
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PartitionLagFilter {
+    pub topic_filter: Option<String>,
+    pub only_lagging: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct FilteredPartitionLags {
+    pub partitions: Vec<TopicPartitionLag>,
+    /// Count of partitions matching `topic_filter` before `only_lagging`.
+    pub total_matching_partitions: usize,
+    /// Sum of lag across `Known` partitions matching `topic_filter`.
+    pub total_lag: i64,
+    /// True if any partition matching `topic_filter` is `NoCommit` or `Unknown`.
+    pub total_incomplete: bool,
+}
+
+/// Filters partition lag entries by optional case-insensitive substring
+/// `topic_filter` and `only_lagging` flag.
+///
+/// Summary fields (`total_matching_partitions`, `total_lag`, `total_incomplete`)
+/// are always computed over the topic-filtered scope before `only_lagging`
+/// removes caught-up rows. When `only_lagging` is true, `Known` partitions with
+/// `lag > 0` and all `Unknown` partitions are retained so unreadable/error
+/// partitions are never silently hidden.
+pub fn filter_partition_lags(
+    partitions: Vec<TopicPartitionLag>,
+    filter: &PartitionLagFilter,
+) -> FilteredPartitionLags {
+    let topic_needle = filter
+        .topic_filter
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_lowercase);
+
+    let topic_matched: Vec<TopicPartitionLag> = partitions
+        .into_iter()
+        .filter(|p| match topic_needle {
+            Some(ref needle) => p.topic.to_ascii_lowercase().contains(needle),
+            None => true,
+        })
+        .collect();
+
+    let total_matching_partitions = topic_matched.len();
+    let mut total_lag: i64 = 0;
+    let mut total_incomplete = false;
+    for p in &topic_matched {
+        match p.status {
+            PartitionLagStatus::Known => total_lag += p.lag,
+            PartitionLagStatus::NoCommit | PartitionLagStatus::Unknown => {
+                total_incomplete = true;
+            }
+        }
+    }
+
+    let kept = if filter.only_lagging {
+        topic_matched
+            .into_iter()
+            .filter(|p| match p.status {
+                PartitionLagStatus::Known => p.lag > 0,
+                PartitionLagStatus::Unknown => true,
+                PartitionLagStatus::NoCommit => false,
+            })
+            .collect()
+    } else {
+        topic_matched
+    };
+
+    FilteredPartitionLags {
+        partitions: kept,
+        total_matching_partitions,
+        total_lag,
+        total_incomplete,
+    }
+}
+
+/// Deduplicates, deterministically orders, and chunks `(topic, partition)` pairs
+/// for batched `ListOffsets` requests.
+pub fn chunk_watermark_targets<I>(targets: I, chunk_size: usize) -> Vec<Vec<(String, i32)>>
+where
+    I: IntoIterator<Item = (String, i32)>,
+{
+    let unique: BTreeSet<(String, i32)> = targets.into_iter().collect();
+    if unique.is_empty() {
+        return Vec::new();
+    }
+    let size = chunk_size.max(1);
+    let ordered: Vec<(String, i32)> = unique.into_iter().collect();
+    ordered.chunks(size).map(|c| c.to_vec()).collect()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GroupLagTotal {
@@ -251,5 +423,132 @@ mod tests {
     fn no_members_returns_unknown_ownership() {
         let partitions = HashMap::from([("orders".to_string(), vec![0, 1])]);
         assert_eq!(unassigned_partitions(&partitions, &[]), None);
+    }
+
+    fn sample_group(id: &str, state: &str) -> ConsumerGroupLag {
+        ConsumerGroupLag {
+            group_id: id.to_string(),
+            state: state.to_string(),
+            protocol_type: "consumer".to_string(),
+            partition_lags: Vec::new(),
+            members_count: 0,
+            topics_count: 0,
+            members: Vec::new(),
+            unassigned_partitions: Vec::new(),
+            lag_error: None,
+            ownership_known: false,
+        }
+    }
+
+    #[test]
+    fn filter_and_page_groups_sorts_filters_and_slices_deterministically() {
+        let groups = vec![
+            sample_group("orders-zeta", "Stable"),
+            sample_group("payments-alpha", "Empty"),
+            sample_group("orders-alpha", "Empty"),
+            sample_group("ORDERS-beta", "stable"),
+            sample_group("orders-gamma", "Stable"),
+        ];
+
+        let paged = filter_and_page_groups(
+            groups,
+            &ConsumerGroupQuery {
+                name_filter: Some("orders".to_string()),
+                state_filter: Some("STABLE".to_string()),
+                offset: 1,
+                limit: Some(1),
+            },
+        );
+        // Matching order: ORDERS-beta, orders-gamma, orders-zeta
+        assert_eq!(paged.total_matching, 3);
+        assert!(paged.truncated_by_limit);
+        assert_eq!(paged.groups.len(), 1);
+        assert_eq!(paged.groups[0].group_id, "orders-gamma");
+    }
+
+    #[test]
+    fn filter_and_page_groups_handles_unbounded_and_past_end_offset() {
+        let groups: Vec<_> = (0..600)
+            .rev()
+            .map(|i| sample_group(&format!("g-{i:04}"), "Stable"))
+            .collect();
+
+        let all = filter_and_page_groups(groups.clone(), &ConsumerGroupQuery::default());
+        assert_eq!(all.total_matching, 600);
+        assert_eq!(all.groups.len(), 600);
+        assert!(!all.truncated_by_limit);
+        assert_eq!(all.groups[0].group_id, "g-0000");
+        assert_eq!(all.groups[599].group_id, "g-0599");
+
+        let past_end = filter_and_page_groups(
+            groups,
+            &ConsumerGroupQuery {
+                offset: 1000,
+                limit: Some(50),
+                ..ConsumerGroupQuery::default()
+            },
+        );
+        assert_eq!(past_end.total_matching, 600);
+        assert!(past_end.groups.is_empty());
+        assert!(!past_end.truncated_by_limit);
+    }
+
+    #[test]
+    fn filter_partition_lags_keeps_lagging_and_unknown_and_summarizes_topic_scope() {
+        let parts = vec![
+            classify_partition("orders-v1", 0, Some(100), Ok(100)), // lag 0
+            classify_partition("orders-v1", 1, Some(80), Ok(100)),  // lag 20
+            classify_partition("orders-v1", 2, None, Ok(50)),       // no commit
+            classify_partition("orders-v1", 3, Some(10), Err("leader down".to_string())), // unknown
+            classify_partition("payments", 0, Some(0), Ok(500)),    // excluded by topic filter
+        ];
+
+        let out = filter_partition_lags(
+            parts,
+            &PartitionLagFilter {
+                topic_filter: Some("ORDERS".to_string()),
+                only_lagging: true,
+            },
+        );
+        assert_eq!(out.total_matching_partitions, 4);
+        assert_eq!(out.total_lag, 20);
+        assert!(out.total_incomplete);
+        assert_eq!(out.partitions.len(), 2);
+        assert_eq!(out.partitions[0].partition, 1);
+        assert_eq!(out.partitions[0].status, PartitionLagStatus::Known);
+        assert_eq!(out.partitions[1].partition, 3);
+        assert_eq!(out.partitions[1].status, PartitionLagStatus::Unknown);
+    }
+
+    #[test]
+    fn filter_partition_lags_without_only_lagging_keeps_all_matching() {
+        let parts = vec![
+            classify_partition("orders", 0, Some(100), Ok(100)),
+            classify_partition("orders", 1, None, Ok(50)),
+        ];
+        let out = filter_partition_lags(parts, &PartitionLagFilter::default());
+        assert_eq!(out.total_matching_partitions, 2);
+        assert_eq!(out.total_lag, 0);
+        assert!(out.total_incomplete);
+        assert_eq!(out.partitions.len(), 2);
+    }
+
+    #[test]
+    fn chunk_watermark_targets_deduplicates_sorts_and_chunks() {
+        let mut input = Vec::new();
+        for p in (0..1005).rev() {
+            input.push(("orders".to_string(), p));
+        }
+        input.push(("orders".to_string(), 0));
+        input.push(("alpha".to_string(), 2));
+
+        let chunks = chunk_watermark_targets(input, LIST_OFFSETS_CHUNK_SIZE);
+        assert_eq!(chunks.len(), 3);
+        assert_eq!(chunks[0].len(), 500);
+        assert_eq!(chunks[0][0], ("alpha".to_string(), 2));
+        assert_eq!(chunks[0][1], ("orders".to_string(), 0));
+        assert_eq!(chunks[1].len(), 500);
+        assert_eq!(chunks[2].len(), 6);
+        assert!(chunk_watermark_targets(Vec::new(), 500).is_empty());
     }
 }

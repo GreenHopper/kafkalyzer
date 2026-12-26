@@ -89,6 +89,9 @@ void main() {
     final streamA = registry.stream(
       TopicViewControllerRegistry.topicKey('orders', clusterA.name),
     );
+    final searchA = registry.search(
+      TopicViewControllerRegistry.topicKey('orders', clusterA.name),
+    );
     registry.releaseAll();
     expect(
       identical(
@@ -99,6 +102,39 @@ void main() {
       ),
       isFalse,
     );
+    expect(
+      identical(
+        registry.search(
+          TopicViewControllerRegistry.topicKey('orders', clusterA.name),
+        ),
+        searchA,
+      ),
+      isFalse,
+    );
+  });
+
+  test('copySearchState copies config to target and release disposes it', () {
+    final registry = TopicViewControllerRegistry();
+    final src = registry.search('tab-1');
+    src.filterController.text = '6441MRT';
+    src.setFilterType(FilterType.exact);
+    src.setInMemorySearchPhrase('local-only');
+
+    registry.copySearchState('tab-1', 'tab-2');
+    final copy = registry.search('tab-2');
+
+    expect(identical(src, copy), isFalse);
+    expect(copy.filterController.text, '6441MRT');
+    expect(copy.filterType, FilterType.exact);
+    expect(copy.inMemorySearchPhrase, isEmpty);
+
+    copy.filterController.text = 'CHANGED';
+    expect(src.filterController.text, '6441MRT');
+
+    registry.release(['tab-2']);
+    expect(identical(registry.search('tab-2'), copy), isFalse);
+    expect(registry.search('tab-2').filterController.text, isEmpty);
+    expect(registry.search('tab-1').filterController.text, '6441MRT');
   });
 }
 

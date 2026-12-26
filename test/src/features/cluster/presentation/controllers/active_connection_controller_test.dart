@@ -316,6 +316,74 @@ void main() {
       },
     );
 
+    test(
+      'duplicateTopicTab copies search config before notifying and stays independent',
+      () async {
+        mockMetadataService.shouldValidate = true;
+        await controller.connect(validProfile);
+
+        const topic1 = TopicMetadata(
+          name: 'orders',
+          partitionCount: 3,
+          replicationFactor: 1,
+        );
+
+        final tab1 = controller.openTopic(topic: topic1, forceNew: false)!;
+        final viewControllers = getIt<TopicController>().viewControllers;
+        final srcSearch = viewControllers.search(tab1.id);
+        srcSearch.filterController.text = '6441MRT';
+        srcSearch.setFilterType(FilterType.exact);
+        srcSearch.setSearchScope(SearchScope.key);
+        srcSearch.setInMemorySearchPhrase('local-filter');
+
+        String? observedTermOnNotify;
+        controller.addListener(() {
+          final active = controller.activeTopic;
+          if (active != null && active.id != tab1.id) {
+            observedTermOnNotify = viewControllers
+                .search(active.id)
+                .filterController
+                .text;
+          }
+        });
+
+        final tab2 = controller.duplicateTopicTab(tab1.id);
+
+        expect(tab2, isNotNull);
+        expect(tab2!.id, isNot(equals(tab1.id)));
+        expect(controller.openTopics.length, equals(2));
+        expect(controller.activeTopic?.id, equals(tab2.id));
+        expect(observedTermOnNotify, equals('6441MRT'));
+
+        final copySearch = viewControllers.search(tab2.id);
+        expect(copySearch.filterController.text, equals('6441MRT'));
+        expect(copySearch.filterType, equals(FilterType.exact));
+        expect(copySearch.searchScope, equals(SearchScope.key));
+        expect(copySearch.inMemorySearchPhrase, isEmpty);
+        expect(viewControllers.stream(tab2.id).isStreaming, isFalse);
+
+        // Editing duplicated tab leaves source tab untouched
+        copySearch.filterController.text = 'OTHER';
+        expect(srcSearch.filterController.text, equals('6441MRT'));
+
+        // Opening via openTopic(forceNew: true) uses defaults, not copied filters
+        final tab3 = controller.openTopic(topic: topic1, forceNew: true)!;
+        expect(viewControllers.search(tab3.id).filterController.text, isEmpty);
+        expect(
+          viewControllers.search(tab3.id).filterType,
+          equals(FilterType.contains),
+        );
+      },
+    );
+
+    test('duplicateTopicTab returns null for unknown tab id', () async {
+      mockMetadataService.shouldValidate = true;
+      await controller.connect(validProfile);
+
+      expect(controller.duplicateTopicTab('missing-tab-id'), isNull);
+      expect(controller.openTopics, isEmpty);
+    });
+
     test('setActiveTabId switches active tab', () async {
       mockMetadataService.shouldValidate = true;
       await controller.connect(validProfile);

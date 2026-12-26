@@ -151,6 +151,53 @@ pub fn render_for_statistics(value: &Value) -> Option<String> {
     }
 }
 
+/// Format a direct scalar value for field frequency display, shortening strings
+/// longer than `max_chars` characters at a character boundary with a `"..."` suffix.
+///
+/// Returns `None` for containers (`Value::Array` and `Value::Object`).
+pub fn format_scalar_for_statistics(value: &Value, max_chars: usize) -> Option<(String, bool)> {
+    match value {
+        Value::String(s) => {
+            if s.chars().count() <= max_chars {
+                Some((s.clone(), false))
+            } else {
+                let prefix: String = s.chars().take(max_chars.saturating_sub(3)).collect();
+                Some((format!("{prefix}..."), true))
+            }
+        }
+        Value::Number(n) => Some((n.to_string(), false)),
+        Value::Bool(b) => Some((b.to_string(), false)),
+        Value::Null => Some(("null".to_string(), false)),
+        Value::Array(_) | Value::Object(_) => None,
+    }
+}
+
+fn scalar_matches_statistics_value(value: &Value, target: &str) -> bool {
+    match value {
+        Value::String(s) => s == target,
+        Value::Null => target == "null",
+        Value::Bool(true) => target == "true",
+        Value::Bool(false) => target == "false",
+        Value::Number(n) => n.to_string() == target,
+        Value::Array(_) | Value::Object(_) => false,
+    }
+}
+
+/// Evaluate whether a resolved field value matches `target` for topic analysis
+/// value filtering (exact, case-sensitive, untruncated; JSON `null` as `"null"`).
+///
+/// Matches directly for scalar values, or returns `true` for `Value::Array` when
+/// at least one direct scalar element equals `target`. Objects, empty arrays, and
+/// nested containers never match.
+pub fn matches_statistics_value(value: &Value, target: &str) -> bool {
+    match value {
+        Value::Array(items) => items
+            .iter()
+            .any(|item| scalar_matches_statistics_value(item, target)),
+        _ => scalar_matches_statistics_value(value, target),
+    }
+}
+
 fn get<'a>(value: &'a Value, tokens: &[String]) -> Option<&'a Value> {
     let mut current = value;
     for token in tokens {
@@ -408,6 +455,88 @@ mod tests {
         );
         assert_eq!(render_for_statistics(&serde_json::json!([1, 2])), None);
         assert_eq!(render_for_statistics(&serde_json::json!({"a": 1})), None);
+    }
+
+    #[test]
+    fn format_scalar_for_statistics_handles_types_and_multibyte_truncation() {
+        assert_eq!(
+            format_scalar_for_statistics(&Value::String("CODE_A".into()), 80),
+            Some(("CODE_A".into(), false))
+        );
+        assert_eq!(
+            format_scalar_for_statistics(&Value::from(42), 80),
+            Some(("42".into(), false))
+        );
+        assert_eq!(
+            format_scalar_for_statistics(&Value::Bool(false), 80),
+            Some(("false".into(), false))
+        );
+        assert_eq!(
+            format_scalar_for_statistics(&Value::Null, 80),
+            Some(("null".into(), false))
+        );
+        assert_eq!(
+            format_scalar_for_statistics(&serde_json::json!(["a"]), 80),
+            None
+        );
+        assert_eq!(
+            format_scalar_for_statistics(&serde_json::json!({"a": 1}), 80),
+            None
+        );
+
+        let long_multibyte = "äöü-".repeat(25); // 100 chars
+        let (formatted, truncated) =
+            format_scalar_for_statistics(&Value::String(long_multibyte), 80).unwrap();
+        assert!(truncated);
+        assert_eq!(formatted.chars().count(), 80);
+        assert!(formatted.ends_with("..."));
+    }
+
+    #[test]
+    fn matches_statistics_value_handles_scalars_and_arrays() {
+        // Direct scalars
+        assert!(matches_statistics_value(
+            &serde_json::json!("FAILED"),
+            "FAILED"
+        ));
+        assert!(!matches_statistics_value(
+            &serde_json::json!("failed"),
+            "FAILED"
+        ));
+        assert!(matches_statistics_value(&serde_json::json!(3), "3"));
+        assert!(matches_statistics_value(&serde_json::json!(true), "true"));
+        assert!(matches_statistics_value(&serde_json::json!(false), "false"));
+        assert!(matches_statistics_value(&Value::Null, "null"));
+        assert!(!matches_statistics_value(&serde_json::json!({"a": 1}), "1"));
+
+        // Arrays of scalars
+        let codes = serde_json::json!(["MISSING_ADDRESS_GPS_COORDINATE", "MISSING_LOADING_DATE"]);
+        assert!(matches_statistics_value(&codes, "MISSING_LOADING_DATE"));
+        assert!(!matches_statistics_value(&codes, "missing_loading_date"));
+        assert!(!matches_statistics_value(&codes, "OTHER"));
+
+        // Duplicates, numbers, booleans, and null inside arrays
+        assert!(matches_statistics_value(
+            &serde_json::json!(["CODE_A", "CODE_A"]),
+            "CODE_A"
+        ));
+        assert!(matches_statistics_value(&serde_json::json!([1, 2, 3]), "2"));
+        assert!(matches_statistics_value(
+            &serde_json::json!([false, true]),
+            "true"
+        ));
+        assert!(matches_statistics_value(
+            &serde_json::json!([null, "CODE_A"]),
+            "null"
+        ));
+
+        // Empty array and non-scalar elements
+        assert!(!matches_statistics_value(&serde_json::json!([]), "CODE_A"));
+        assert!(!matches_statistics_value(&serde_json::json!([]), "[]"));
+        assert!(!matches_statistics_value(
+            &serde_json::json!([{"code": "CODE_A"}, ["CODE_A"]]),
+            "CODE_A"
+        ));
     }
 
     #[test]

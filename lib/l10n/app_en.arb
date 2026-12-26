@@ -133,7 +133,7 @@
   "closeTab": "Close Tab",
   "scanning": "Scanning...",
   "operationInProgress": "Operation in Progress",
-  "operationInProgressMessage": "A search or analysis is still running on this tab. Close the tab and cancel the operation?",
+  "operationInProgressMessage": "A search, analysis or comparison is still running on this tab. Close the tab and cancel the operation?",
   "duplicateTab": "Duplicate Tab",
   "openInNewTab": "Open in New Tab",
   "explorer": "Explorer",
@@ -1725,7 +1725,7 @@
       }
     }
   },
-  "disconnectConfirmBody": "A search or analysis is still running for this cluster. Disconnecting will stop it and close its tabs.",
+  "disconnectConfirmBody": "A search, analysis or comparison is still running for this cluster. Disconnecting will stop it and close its tabs.",
   "disconnectConfirmAction": "Disconnect",
   "unrestoredTabsMessage": "{count, plural, =1{1 tab could not be restored ({topics})} other{{count} tabs could not be restored ({topics})}}",
   "@unrestoredTabsMessage": {
@@ -3561,5 +3561,338 @@
     "placeholders": {
       "group": { "type": "String" }
     }
-  }
+  },
+  "topicCompareMode": "Compare",
+  "topicCompareModeTooltip": "Compare the content with another topic",
+  "topicCompareIntroTitle": "Do two topics hold the same content?",
+  "topicCompareIntroBody": "Compares the records of this topic with another topic, key by key and by content. JSON text and Avro records with the same fields and values count as equal.",
+  "topicCompareChooseTopic": "Choose topic to compare with",
+  "topicCompareChangeTopic": "Change topic B",
+  "topicCompareLoadResult": "Load saved result",
+  "topicCompareSaveResult": "Save result",
+  "topicComparePickerTitle": "Compare content with",
+  "topicCompareSameTopic": "A topic cannot be compared with itself.",
+  "topicCompareSideLabel": "{side}: {topic} ({cluster})",
+  "@topicCompareSideLabel": {
+    "placeholders": { "side": { "type": "String" }, "topic": { "type": "String" }, "cluster": { "type": "String" } }
+  },
+  "topicCompareDepthTitle": "What should be the same?",
+  "topicCompareDepthLatest": "Latest value per key",
+  "topicCompareDepthLatestHint": "For compacted topics: only the newest record of every key counts.",
+  "topicCompareDepthSequence": "Full sequence per key",
+  "topicCompareDepthSequenceHint": "For CDC and other non-compacted topics: every record of a key must be there, in the same order.",
+  "topicComparePolicyUnknown": "Cleanup policy of {side}: unknown",
+  "@topicComparePolicyUnknown": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicCompareRangeTitle": "Which records?",
+  "topicCompareRangeAll": "Whole topics",
+  "topicCompareRangeHour": "Last hour",
+  "topicCompareRangeDay": "Last 24 hours",
+  "topicCompareRangeWeek": "Last 7 days",
+  "topicCompareRangeCustom": "Custom",
+  "topicCompareRangeStart": "From",
+  "topicCompareRangeEnd": "Until (exclusive)",
+  "topicCompareRangeInvalid": "Not a valid date and time.",
+  "topicCompareRangeOrder": "The end must be after the start.",
+  "topicCompareOptions": "Options",
+  "topicCompareIgnoreLabel": "Ignore these fields",
+  "topicCompareIgnoreHint": "One path per line, e.g. producedAt or items[].ts",
+  "topicCompareIgnoreInvalid": "Not a valid field path: {paths}",
+  "@topicCompareIgnoreInvalid": {
+    "placeholders": { "paths": { "type": "String" } }
+  },
+  "topicCompareNullOption": "Treat a missing field and null as equal",
+  "topicCompareNullOptionHint": "Helps when one topic uses a schema: Avro writes optional fields as null, JSON producers often leave them out.",
+  "topicCompareStart": "Start comparison",
+  "topicCompareEstimating": "Estimating size…",
+  "topicCompareStop": "Stop comparison",
+  "topicCompareStopping": "Stopping…",
+  "topicCompareConfirmTitle": "Start large comparison?",
+  "topicCompareConfirmBody": "Estimated from offset ranges:",
+  "topicCompareConfirmSide": "{side}: about {count} records",
+  "@topicCompareConfirmSide": {
+    "placeholders": { "side": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicCompareConfirmSideUnknown": "{side}: size unknown",
+  "@topicCompareConfirmSideUnknown": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicComparePhasePreparing": "Preparing…",
+  "topicComparePhaseReading": "Reading both topics…",
+  "topicComparePhaseSamples": "Loading examples…",
+  "topicCompareSideProgress": "{side}: {read} of about {total} records read",
+  "@topicCompareSideProgress": {
+    "placeholders": { "side": { "type": "String" }, "read": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "topicCompareSideProgressUnknown": "{side}: {read} records read",
+  "@topicCompareSideProgressUnknown": {
+    "placeholders": { "side": { "type": "String" }, "read": { "type": "String" } }
+  },
+  "topicCompareFailed": "The comparison failed.",
+  "topicCompareFailedSide": "The comparison failed at {side}.",
+  "@topicCompareFailedSide": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicCompareVerdictIdenticalLatest": "Identical: all {count} keys have the same latest value.",
+  "@topicCompareVerdictIdenticalLatest": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareVerdictIdenticalSequence": "Identical: all {count} keys have the same records in the same order.",
+  "@topicCompareVerdictIdenticalSequence": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareVerdictSamePerKey": "Same per key: all {count} keys have the same records in the same order. The order of records within partitions differs.",
+  "@topicCompareVerdictSamePerKey": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareVerdictNoDifferences": "No differences found, but the comparison does not cover everything.",
+  "topicCompareVerdictDifferent": "{count} of {total} keys differ.",
+  "@topicCompareVerdictDifferent": {
+    "placeholders": { "count": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "topicCompareVerdictKeylessDiffer": "The records without a key differ.",
+  "topicCompareComparedDepth": "Compared: {depth}",
+  "@topicCompareComparedDepth": {
+    "placeholders": { "depth": { "type": "String" } }
+  },
+  "topicCompareScanStarted": "State of {time}",
+  "@topicCompareScanStarted": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "topicCompareImported": "Loaded from a file, saved {time}",
+  "@topicCompareImported": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "topicCompareAtLeast": "at least {count}",
+  "@topicCompareAtLeast": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareClassEqual": "Equal",
+  "topicCompareClassOnlyInA": "Only in A",
+  "topicCompareClassOnlyInB": "Only in B",
+  "topicCompareClassStructure": "Structure differs",
+  "topicCompareClassValue": "Value differs",
+  "topicCompareClassSequence": "Sequence differs",
+  "topicCompareUnreliable": "unreliable",
+  "topicCompareReasonCount": "Record count differs",
+  "topicCompareReasonOrder": "Same records, different order",
+  "topicCompareReasonEarlier": "An earlier record differs",
+  "topicCompareReasonCountLine": "{reason}: {count}",
+  "@topicCompareReasonCountLine": {
+    "placeholders": { "reason": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicCompareNoticesTitle": "What to know about this result",
+  "topicCompareNoticeCancelled": "The comparison was stopped before everything was read. Keys can appear as missing although they exist.",
+  "topicCompareNoticeUnreadable": "{side}, partition {partition} could not be read: {reason}",
+  "@topicCompareNoticeUnreadable": {
+    "placeholders": { "side": { "type": "String" }, "partition": { "type": "String" }, "reason": { "type": "String" } }
+  },
+  "topicCompareNoticeKeyLimit": "The limit of {limit} keys was reached. Not compared: {countA} records in A, {countB} in B.",
+  "@topicCompareNoticeKeyLimit": {
+    "placeholders": { "limit": { "type": "String" }, "countA": { "type": "String" }, "countB": { "type": "String" } }
+  },
+  "topicCompareNoticeUndecodedValues": "{side}: {count} values could not be decoded with their schema and were compared as raw bytes. Across formats they always appear as different.",
+  "@topicCompareNoticeUndecodedValues": {
+    "placeholders": { "side": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicCompareNoticeUndecodedKeys": "{side}: {count} keys could not be decoded with their schema. They can appear as missing.",
+  "@topicCompareNoticeUndecodedKeys": {
+    "placeholders": { "side": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicCompareNoticeKeyless": "{side}: {count} records without key, not compared",
+  "@topicCompareNoticeKeyless": {
+    "placeholders": { "side": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicCompareNoticeWindow": "Only records from {start} until {end} were compared. Keys last written outside this window appear as missing, and keys written close to its edges can appear as different.",
+  "@topicCompareNoticeWindow": {
+    "placeholders": { "start": { "type": "String" }, "end": { "type": "String" } }
+  },
+  "topicCompareWindowOpenStart": "the beginning",
+  "topicCompareWindowOpenEnd": "the scan start",
+  "topicCompareNoticeOrderUnknown": "{side}: for {count} keys the order cannot be verified, because their records are spread over several partitions.",
+  "@topicCompareNoticeOrderUnknown": {
+    "placeholders": { "side": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicCompareNoticeOldest": "Oldest record read: {timeA} in A, {timeB} in B. Records before the later moment exist on one side only.",
+  "@topicCompareNoticeOldest": {
+    "placeholders": { "timeA": { "type": "String" }, "timeB": { "type": "String" } }
+  },
+  "topicCompareUseCommonStart": "Compare from {time}",
+  "@topicCompareUseCommonStart": {
+    "placeholders": { "time": { "type": "String" } }
+  },
+  "topicCompareNoticeWithinLag": "{side}: the time window lies within the range that is not compacted yet.",
+  "@topicCompareNoticeWithinLag": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicCompareRiskNoStart": "{side} is compacted: older records may be gone, so sequence differences need not come from the producer.",
+  "@topicCompareRiskNoStart": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicCompareRiskBeyondLag": "{side} may compact records after {lag}, and the time window reaches further back.",
+  "@topicCompareRiskBeyondLag": {
+    "placeholders": { "side": { "type": "String" }, "lag": { "type": "String" } }
+  },
+  "topicCompareRiskLagUnknown": "{side} is compacted and its minimum compaction lag is unknown: records in the time window may be gone.",
+  "@topicCompareRiskLagUnknown": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicCompareRiskPolicyUnknown": "{side}: the cleanup policy is unknown. If the topic is compacted, older records may be gone.",
+  "@topicCompareRiskPolicyUnknown": {
+    "placeholders": { "side": { "type": "String" } }
+  },
+  "topicCompareLimitToLastDay": "Compare the last 24 hours only",
+  "topicCompareLagHours": "{hours} h",
+  "@topicCompareLagHours": {
+    "placeholders": { "hours": { "type": "String" } }
+  },
+  "topicCompareLagMinutes": "{minutes} min",
+  "@topicCompareLagMinutes": {
+    "placeholders": { "minutes": { "type": "String" } }
+  },
+  "topicCompareStructureTitle": "Structure",
+  "topicCompareStructureSame": "Both sides use the same fields with the same types.",
+  "topicCompareStructureNotComparable": "No JSON values on at least one side, so there is no structure to compare.",
+  "topicCompareStructureIncomplete": "Too many different structures to record all of them; fields may be missing here.",
+  "topicCompareStructureMore": "{shown} of {total} fields shown",
+  "@topicCompareStructureMore": {
+    "placeholders": { "shown": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "topicCompareFieldOnlyInA": "Only in A, in {count} keys",
+  "@topicCompareFieldOnlyInA": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareFieldOnlyInB": "Only in B, in {count} keys",
+  "@topicCompareFieldOnlyInB": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareFieldType": "Type differs: {typesA} in A, {typesB} in B",
+  "@topicCompareFieldType": {
+    "placeholders": { "typesA": { "type": "String" }, "typesB": { "type": "String" } }
+  },
+  "topicCompareFrequentTitle": "Fields that differ most often",
+  "topicCompareFrequentHint": "Counted in the {count} loaded examples, not in all keys.",
+  "@topicCompareFrequentHint": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareFrequentCount": "{count} of {total} examples",
+  "@topicCompareFrequentCount": {
+    "placeholders": { "count": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "topicCompareIgnoreField": "Ignore {path} in the next run",
+  "@topicCompareIgnoreField": {
+    "placeholders": { "path": { "type": "String" } }
+  },
+  "topicCompareIgnoreFieldDone": "{path} is ignored in the next run",
+  "@topicCompareIgnoreFieldDone": {
+    "placeholders": { "path": { "type": "String" } }
+  },
+  "topicComparePartitionsTitle": "Order within partitions",
+  "topicComparePartitionsNotPossible": "Not checked: A has {countA} partitions, B has {countB}.",
+  "@topicComparePartitionsNotPossible": {
+    "placeholders": { "countA": { "type": "String" }, "countB": { "type": "String" } }
+  },
+  "topicComparePartitionSame": "Partition {partition}: same sequence, {count} records",
+  "@topicComparePartitionSame": {
+    "placeholders": { "partition": { "type": "String" }, "count": { "type": "String" } }
+  },
+  "topicComparePartitionDiffers": "Partition {partition}: sequence differs, {countA} records in A, {countB} in B",
+  "@topicComparePartitionDiffers": {
+    "placeholders": { "partition": { "type": "String" }, "countA": { "type": "String" }, "countB": { "type": "String" } }
+  },
+  "topicComparePartitionUnknown": "Partition {partition}: unknown, not fully read",
+  "@topicComparePartitionUnknown": {
+    "placeholders": { "partition": { "type": "String" } }
+  },
+  "topicComparePartitionsAllSame": "All {count} partitions have the same sequence.",
+  "@topicComparePartitionsAllSame": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareKeylessSame": "Records without key: the same on both sides ({count})",
+  "@topicCompareKeylessSame": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareKeylessDiffer": "Records without key differ: {countA} in A, {countB} in B",
+  "@topicCompareKeylessDiffer": {
+    "placeholders": { "countA": { "type": "String" }, "countB": { "type": "String" } }
+  },
+  "topicCompareKeylessUnknown": "Records without key: {countA} in A, {countB} in B, not fully compared",
+  "@topicCompareKeylessUnknown": {
+    "placeholders": { "countA": { "type": "String" }, "countB": { "type": "String" } }
+  },
+  "topicCompareSamplesTitle": "Examples",
+  "topicCompareSamplesNone": "There are no keys in this group.",
+  "topicCompareSamplesCount": "{shown} of {total}",
+  "@topicCompareSamplesCount": {
+    "placeholders": { "shown": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "topicCompareKeyUnknown": "Key unknown, record no longer available",
+  "topicCompareRecordLocation": "{side}: partition {partition}, offset {offset}, {time}",
+  "@topicCompareRecordLocation": {
+    "placeholders": { "side": { "type": "String" }, "partition": { "type": "String" }, "offset": { "type": "String" }, "time": { "type": "String" } }
+  },
+  "topicCompareRecordCount": "{count} records of this key",
+  "@topicCompareRecordCount": {
+    "placeholders": { "count": { "type": "String" } }
+  },
+  "topicCompareRecordTombstone": "Tombstone (deleted)",
+  "topicCompareRecordGone": "This record is no longer available. It was removed by compaction or retention.",
+  "topicCompareRecordNotLoaded": "This record was not loaded.",
+  "topicCompareMoreDifferences": "{shown} of {total} differing fields shown",
+  "@topicCompareMoreDifferences": {
+    "placeholders": { "shown": { "type": "String" }, "total": { "type": "String" } }
+  },
+  "topicCompareOpenMessage": "Open message",
+  "topicCompareShowKeyRecords": "Show records of this key",
+  "topicCompareCopyLocation": "Copy location",
+  "topicCompareLimitsTitle": "Limits",
+  "topicCompareLimitKeys": "Compared keys: {limit}",
+  "@topicCompareLimitKeys": {
+    "placeholders": { "limit": { "type": "String" } }
+  },
+  "topicCompareLimitStructures": "Recorded structures: {limit}",
+  "@topicCompareLimitStructures": {
+    "placeholders": { "limit": { "type": "String" } }
+  },
+  "topicCompareLimitSamples": "Examples per group: {limit}",
+  "@topicCompareLimitSamples": {
+    "placeholders": { "limit": { "type": "String" } }
+  },
+  "topicCompareLimitReached": "reached",
+  "topicCompareLimitNotReached": "not reached",
+  "topicCompareSettingsUsed": "Ignored fields: {paths}. Missing field and null equal: {nullEquals}.",
+  "@topicCompareSettingsUsed": {
+    "placeholders": { "paths": { "type": "String" }, "nullEquals": { "type": "String" } }
+  },
+  "topicCompareNone": "none",
+  "topicCompareYes": "yes",
+  "topicCompareNo": "no",
+  "topicCompareSaved": "Comparison result saved",
+  "topicCompareSaveFailed": "The result could not be saved: {error}",
+  "@topicCompareSaveFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "topicCompareLoaded": "Comparison result loaded",
+  "topicCompareNotAResult": "That file is not a comparison result.",
+  "topicCompareUnsupportedVersion": "This comparison result uses an unsupported version ({version}).",
+  "@topicCompareUnsupportedVersion": {
+    "placeholders": { "version": { "type": "String" } }
+  },
+  "topicCompareMalformed": "This comparison result is damaged and could not be read.",
+  "topicCompareStructureNoField": "Single keys differ in structure, but every field exists on both sides with the same types.",
+  "topicCompareOutdatedTitle": "These topics are not at the same point in time",
+  "topicCompareOutdatedTimes": "Newest record: {older} from {olderTime}, {newer} from {newerTime}.",
+  "@topicCompareOutdatedTimes": {
+    "placeholders": { "older": { "type": "String" }, "olderTime": { "type": "String" }, "newer": { "type": "String" }, "newerTime": { "type": "String" } }
+  },
+  "topicCompareOutdatedEffect": "Everything written to {newer} since then appears as missing or different. This says nothing about whether both producers work the same.",
+  "@topicCompareOutdatedEffect": {
+    "placeholders": { "newer": { "type": "String" } }
+  },
+  "topicCompareOutdatedNoRecords": "{older} has no records in the compared range, so every key of {newer} appears as missing. Comparing them does not make sense for this range.",
+  "@topicCompareOutdatedNoRecords": {
+    "placeholders": { "older": { "type": "String" }, "newer": { "type": "String" } }
+  },
+  "topicCompareVerdictIncomplete": "Incomplete: the comparison ended before everything was read. The counts below are not a result."
 }
